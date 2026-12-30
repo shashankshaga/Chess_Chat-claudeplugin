@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game review</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1b1c1e;
+    --card: #26282b;
+    --hover: #303236;
+    --line: #37393d;
+    --text: #ececee;
+    --muted: #a0a3a9;
+    --accent: #6ea3f0;
+    --theirs: #d8a657;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 540px; margin: auto; padding: 16px; display: grid; gap: 14px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .muted { color: var(--muted); font-size: 13px; }
+
+  /* Coach */
+  #coach { width: 64px; height: 64px; flex: none; border-radius: 50%; }
+  #words { flex: 1; min-height: 66px; }
+  #headline { font-weight: 600; font-size: 16px; }
+  #speech { margin: 2px 0 0; color: #c9cbd0; }
+  .icon { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 50%; color: #17181a; font-size: 11px; font-weight: 700; line-height: 1; }
+  .mood { display: none; }
+  [data-mood="calm"] .calm, [data-mood="happy"] .happy, [data-mood="worried"] .worried { display: block; }
+
+  /* Summary */
+  .score { flex: 1; }
+  .score b { display: block; font-size: 32px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .score:last-child { text-align: right; }
+  table { width: 100%; border-collapse: collapse; }
+  tr { border-top: 1px solid var(--line); }
+  td { padding: 7px 0; }
+  td:first-child, td:last-child { width: 20%; font-weight: 600; font-variant-numeric: tabular-nums; }
+  td:last-child { text-align: right; }
+  td:nth-child(2) { color: #c9cbd0; }
+  td .icon { margin-right: 10px; vertical-align: middle; }
+  .none { color: #6f7278; }
+
+  /* Board */
+  #boardrow { display: grid; grid-template-columns: 30px 1fr; gap: 8px; width: 100%; margin: auto; }
+  .fullscreen #boardrow { width: min(100%, max(290px, 100vh - 350px)); }
+  #bar { position: relative; border-radius: 4px; overflow: hidden; background: #0f1011; }
+  #bar div { position: absolute; left: 0; right: 0; bottom: 0; background: #ececee; transition: height 0.3s; }
+  #bar span { position: absolute; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #bar.flipped div { top: 0; bottom: auto; }
+  #board { position: relative; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); aspect-ratio: 1; border-radius: 4px; overflow: hidden; container-type: inline-size; user-select: none; }
+  #board.editing { cursor: pointer; touch-action: none; }
+  .square { position: relative; display: grid; place-items: center; min-height: 0; font: 10cqw/1 "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif; background: #c3c7cd; }
+  .dark { background: #747b86; }
+  .moved { background: #a9bfdf; }
+  .dark.moved { background: #6d8ab5; }
+  .selected, .dark.selected { background: #6ea3f0; }
+  .target::after { content: ""; position: absolute; width: 26%; height: 26%; border-radius: 50%; background: rgba(15, 16, 17, 0.45); }
+  .white { color: #fbfbfc; -webkit-text-stroke: 0.8px #26282b; }
+  .black { color: #1b1c1e; }
+  #badge { position: absolute; z-index: 2; width: 22px; height: 22px; transform: translate(-60%, -30%); box-shadow: 0 0 0 2px var(--bg); }
+  #ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #graph { display: block; width: 100%; height: 48px; border-radius: 4px; background: var(--card); cursor: pointer; }
+
+  /* Buttons */
+  button, input { font: inherit; color: var(--text); background: var(--card); border: 0; border-radius: 6px; min-height: 40px; padding: 0 12px; }
+  button { cursor: pointer; font-weight: 600; }
+  button:hover { background: var(--hover); }
+  button:disabled { color: #6f7278; background: var(--card); cursor: default; }
+  button[aria-pressed="true"] { color: #17181a; background: var(--accent); }
+  .primary { color: #17181a; background: #ececee; }
+  .primary:hover { background: #ffffff; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input { width: 100%; border: 1px solid var(--line); background: transparent; }
+  input::placeholder { color: var(--muted); }
+  .grow, .tools button { flex: 1; }
+  .tools button { padding: 0 6px; }
+  #back, #next { min-width: 48px; font-size: 20px; }
+  @media (max-width: 420px) {
+    .tools button { font-size: 13px; }
+    #nav { flex-wrap: wrap; }
+    #key { order: -1; flex-basis: 100%; }
+    #back, #next, #home { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="row" style="gap: 14px">
+    <svg id="coach" viewBox="0 0 120 120" role="img" aria-label="Your coach" data-mood="calm">
+      <rect width="120" height="120" fill="#434951"/>
+      <path d="M8 124c1-19 13-27 34-31h36c21 4 33 12 34 31z" fill="#17191c"/>
+      <path d="M42 93l18 31 18-31-8-4H50z" fill="#d9dbde"/>
+      <path d="M42 92l-9 5 5 12 18 15h4zM78 92l9 5-5 12-18 15h-4z" fill="#292d32"/>
+      <path d="M49 74h22v17q-11 10-22 0z" fill="#b5795a"/>
+      <path d="M48 88q12 9 24 0l2 9q-14 9-28 0z" fill="#c3c6ca"/>
+      <path d="M36 54q-5-1-4 6t6 7zM84 54q5-1 4 6t-6 7z" fill="#c08463"/>
+      <path d="M37 42q0-17 23-17t23 17l-1 25q-1 10-11 17-6 4-11 4t-11-4q-10-7-11-17z" fill="#cf9470"/>
+      <path d="M37.500 60q3 9 9 11 6-4 13.500-4t13.500 4q6-2 9-11l-.5 8q-1 10-11 17-6 4-11 4t-11-4q-10-7-11-17z" fill="#2b2220"/>
+      <path d="M52 73q8-3.500 16 0-2 6-8 6t-8-6z" fill="#cf9470"/>
+      <path d="M36 54q-4-19 5-28 8-10 25-10 15 0 19 10 4 11-1 28l-3-1q1-10-3-16-12 2-27-4-9 5-11 20z" fill="#2b2220"/>
+      <path d="M46 27q12-9 32-5-14-1-22 7z" fill="#4a3b36"/>
+      <g fill="#1d1715"><ellipse cx="50" cy="54" rx="2.700" ry="3"/><ellipse cx="70" cy="54" rx="2.700" ry="3"/></g>
+      <path d="M60 54l-2.500 9h5" fill="none" stroke="#a96d4d" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="none" stroke="#2b2220" stroke-width="2.800" stroke-linecap="round">
+        <path class="mood calm" d="M44 47q6-2.500 11 0M65 47q5-2.500 11 0"/>
+        <path class="mood happy" d="M44 46q6-4 11-1M65 45q5-3 11 1"/>
+        <path class="mood worried" d="M44 48.500l11-2.500M65 46l11 2.500"/>
+      </g>
+      <g fill="none" stroke="#7d3f35" stroke-width="2.200" stroke-linecap="round">
+        <path class="mood calm" d="M54.500 74.500q5.500 1.800 11 0"/>
+        <path class="mood happy" d="M53.500 73.500q6.500 5 13 0"/>
+        <path class="mood worried" d="M55 75.500q5-2 10 0"/>
+      </g>
+    </svg>
+    <div id="words" aria-live="polite">
+      <div class="row"><span id="labelicon" class="icon" hidden></span><span id="headline">Analyzing your game</span></div>
+      <p id="speech">Stockfish is checking every move. This takes a few seconds.</p>
+    </div>
+  </div>
+
+  <section id="summary" hidden style="display: grid; gap: 12px">
+    <div class="row" style="align-items: end"><div class="score"><span class="muted">You</span><b id="mine"></b></div><div class="score"><span id="theirname" class="muted"></span><b id="theirs"></b></div></div>
+    <table><tbody id="counts"></tbody></table>
+    <span id="opening" class="muted"></span>
+    <button id="start" class="primary">Start review</button>
+  </section>
+
+  <section id="review" hidden style="display: grid; gap: 10px">
+    <div id="boardrow"><div id="bar"><div></div><span></span></div><div id="board"></div></div>
+    <svg id="graph" preserveAspectRatio="none" role="img" aria-label="Who was winning during the game. White at the bottom means White is ahead."></svg>
+
+    <div id="reviewtools" class="row tools">
+      <button id="best" aria-pressed="false">Best move</button><button id="try">Try a move</button><button id="draw">Draw a plan</button><button id="ask">Ask Claude</button>
+    </div>
+    <div id="nav" class="row">
+      <button id="back" aria-label="Previous move">&lsaquo;</button><button id="next" aria-label="Next move">&rsaquo;</button>
+      <button id="key" class="primary grow">Next key moment</button><button id="home">Summary</button>
+    </div>
+
+    <div id="edittools" hidden style="display: grid; gap: 10px">
+      <input id="question" maxlength="400" aria-label="Your question" placeholder="Add a question (optional)">
+      <div class="row">
+        <button id="undo">Undo</button><button id="cancel">Back to review</button><button id="send" class="primary grow">Ask Claude</button>
+      </div>
+    </div>
+  </section>
+  <button id="expand" hidden>Open on the side</button>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const PIECES = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+  const LABELS = {
+    great: ["Great move", "!", "#6ea3f0"],
+    best: ["Best move", "★", "#6fbf8b"],
+    excellent: ["Excellent", "✓", "#9ac7a8"],
+    good: ["Good", "✓", "#a0a3a9"],
+    inaccuracy: ["Inaccuracy", "?!", "#dcc06a"],
+    mistake: ["Mistake", "?", "#e39a5c"],
+    blunder: ["Blunder", "??", "#e8706a"],
+  };
+
+  let game = null;       // facts about the game
+  let moves = [];        // every move, from the server
+  let me = "white";
+  let current = 0;       // how many moves have been played on the board
+  let mode = "summary";  // summary, review, try or draw
+  let showBest = false;
+  let tried = null;      // { fen, states, line, illegal } while trying moves or drawing a plan
+  let selected = null;   // the square the player picked up
+  let aim = null;        // the square under the pointer while drawing
+
+  // ---------- Chess rules (only what is needed to try moves) ----------
+  const nameOf = (i) => "abcdefgh"[i % 8] + (8 - Math.floor(i / 8));
+  const indexOf = (name) => "abcdefgh".indexOf(name[0]) + (8 - name[1]) * 8;
+  const isWhite = (piece) => piece === piece.toUpperCase();
+  const NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+  const JUMPS = { n: [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]], k: [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]] };
+  const SLIDES = { r: [[1, 0], [0, 1], [-1, 0], [0, -1]], b: [[1, 1], [-1, 1], [-1, -1], [1, -1]], q: JUMPS.k };
+
+  function readFen(fen) {
+    const [rows, turn, castling, passing] = fen.split(" ");
+    const cells = rows.replace(/\d/g, (n) => ".".repeat(n)).replaceAll("/", "").split("");
+    return { cells, whiteToMove: turn !== "b", castling, passing: passing && passing !== "-" ? indexOf(passing) : -1 };
+  }
+
+  function step(i, dx, dy) {
+    const x = (i % 8) + dx, y = Math.floor(i / 8) + dy;
+    return x < 0 || x > 7 || y < 0 || y > 7 ? -1 : y * 8 + x;
+  }
+
+  function isAttacked(cells, square, byWhite) {
+    const is = (i, kinds) => i >= 0 && cells[i] !== "." && isWhite(cells[i]) === byWhite && kinds.includes(cells[i].toLowerCase());
+    if ([-1, 1].some((dx) => is(step(square, dx, byWhite ? 1 : -1), "p"))) return true;
+    if (JUMPS.n.some(([dx, dy]) => is(step(square, dx, dy), "n"))) return true;
+    if (JUMPS.k.some(([dx, dy]) => is(step(square, dx, dy), "k"))) return true;
+    return [["r", "rq"], ["b", "bq"]].some(([kind, attackers]) => SLIDES[kind].some(([dx, dy]) => {
+      let i = step(square, dx, dy);
+      while (i >= 0 && cells[i] === ".") i = step(i, dx, dy);
+      return is(i, attackers);
+    }));
+  }
+
+  function play(state, from, to) {
+    const cells = [...state.cells], piece = cells[from], kind = piece.toLowerCase(), white = isWhite(piece);
+    if (kind === "p" && to === state.passing) cells[to + (white ? 8 : -8)] = ".";
+    if (kind === "k" && Math.abs(to - from) === 2) {
+      const rook = to > from ? from + 3 : from - 4;
+      cells[(from + to) / 2] = cells[rook];
+      cells[rook] = ".";
+    }
+    cells[from] = ".";
+    cells[to] = kind === "p" && (to < 8 || to > 55) ? (white ? "Q" : "q") : piece;
+    let castling = state.castling;
+    for (const [square, rights] of [[60, "KQ"], [63, "K"], [56, "Q"], [4, "kq"], [7, "k"], [0, "q"]]) {
+      if (from === square || to === square) castling = [...castling].filter((c) => !rights.includes(c)).join("");
+    }
+    const passing = kind === "p" && Math.abs(to - from) === 16 ? (from + to) / 2 : -1;
+    return { cells, whiteToMove: !white, castling, passing };
+  }
+
+  function legalTargets(state, from) {
+    const { cells } = state, piece = cells[from];
+    if (piece === "." || (mode !== "draw" && isWhite(piece) !== state.whiteToMove)) return [];
+    const white = isWhite(piece), kind = piece.toLowerCase(), found = [];
+    const enemy = (i) => cells[i] !== "." && isWhite(cells[i]) !== white;
+    if (kind === "p") {
+      const up = white ? -1 : 1, one = step(from, 0, up);
+      if (one >= 0 && cells[one] === ".") {
+        found.push(one);
+        const two = step(one, 0, up);
+        if (Math.floor(from / 8) === (white ? 6 : 1) && cells[two] === ".") found.push(two);
+      }
+      for (const dx of [-1, 1]) {
+        const i = step(from, dx, up);
+        if (i >= 0 && (enemy(i) || i === state.passing)) found.push(i);
+      }
+    } else if (JUMPS[kind]) {
+      for (const [dx, dy] of JUMPS[kind]) {
+        const i = step(from, dx, dy);
+        if (i >= 0 && (cells[i] === "." || enemy(i))) found.push(i);
+      }
+    } else {
+      for (const [dx, dy] of SLIDES[kind]) {
+        let i = step(from, dx, dy);
+        while (i >= 0 && cells[i] === ".") { found.push(i); i = step(i, dx, dy); }
+        if (i >= 0 && enemy(i)) found.push(i);
+      }
+    }
+    if (kind === "k" && !isAttacked(cells, from, !white)) {
+      const free = (...squares) => squares.every((i) => cells[i] === ".");
+      if (state.castling.includes(white ? "K" : "k") && free(from + 1, from + 2) && !isAttacked(cells, from + 1, !white)) found.push(from + 2);
+      if (state.castling.includes(white ? "Q" : "q") && free(from - 1, from - 2, from - 3) && !isAttacked(cells, from - 1, !white)) found.push(from - 2);
+    }
+    return found.filter((to) => {
+      if (cells[to].toLowerCase() === "k") return false;
+      const after = play(state, from, to).cells;
+      return !isAttacked(after, after.indexOf(white ? "K" : "k"), !white);
+    });
+  }
+
+  // ---------- What the coach says ----------
+  function labelOf(move) {
+    if (move.tag === "best") return "great";
+    if (move.tag) return move.tag;
+    if (move.move.endsWith(" " + move.best_move)) return "best";
+    return move.loss < 2 ? "excellent" : move.loss < 5 ? "good" : "inaccuracy";
+  }
+
+  function describe(move) {
+    const label = labelOf(move), mine = move.color === me, reply = move.reply_line.split(" ")[1];
+    if (move.move.endsWith("#")) return [mine ? "happy" : "worried", mine ? "Checkmate! Well played." : "That's checkmate. Let's look at how it got here."];
+    if (label === "blunder" || label === "mistake") {
+      if (!mine) return ["happy", `Your opponent slipped here.${reply ? ` Your best answer is ${reply}.` : ""}`];
+      return ["worried", `${label === "blunder" ? "This one hurts." : "Not the best."} ${move.best_move} was stronger.${reply ? ` Now ${reply} is a problem for you.` : ""}`];
+    }
+    if (label === "inaccuracy") return ["calm", `${mine ? "Playable, but" : "A little loose."} ${move.best_move} was ${mine ? "a bit better" : "better for them"}.`];
+    if (label === "great") return [mine ? "happy" : "worried", mine ? "Great find! Every other move was much worse." : "A strong move. It was the only good one they had."];
+    if (label === "best") return [mine ? "happy" : "calm", mine ? "That's exactly what Stockfish would play." : "Your opponent found the best move."];
+    return ["calm", mine ? "A solid move. Your plan is on track." : "A reasonable move from your opponent."];
+  }
+
+  function say(mood, headline, text, label) {
+    $("headline").textContent = headline;
+    $("speech").textContent = text;
+    $("labelicon").hidden = !label;
+    if (label) paintIcon($("labelicon"), label);
+    $("coach").dataset.mood = mood;
+  }
+
+  function paintIcon(element, label) {
+    element.textContent = LABELS[label][1];
+    element.style.background = LABELS[label][2];
+  }
+
+  // "+1.50" becomes "+1.5", "#-3" becomes "M3", and a finished game shows the result.
+  function shortEval(value, move) {
+    if (value.startsWith("#")) return move && move.move.endsWith("#") ? (move.color === "white" ? "1-0" : "0-1") : "M" + value.replace(/\D/g, "");
+    const number = Number(value);
+    if (Math.abs(number) < 0.05) return "0.0";
+    return (number > 0 ? "+" : "") + number.toFixed(Math.abs(number) >= 10 ? 0 : 1);
+  }
+
+  function drawBar() {
+    const move = moves[(showBest ? current - 1 : current) - 1], share = move ? move.white_win : 50;
+    const value = move ? move.eval_after : moves.length ? moves[0].eval_before : "+0.00";
+    const whiteAhead = value[0] === "#" ? (move && move.move.endsWith("#") ? move.color === "white" : value[1] !== "-") : Number(value) >= 0;
+    const [fill, label] = $("bar").children, atBottom = whiteAhead !== flipped();
+    fill.style.height = share + "%";
+    label.textContent = shortEval(value, move);
+    label.style.color = whiteAhead ? "#17181a" : "#ececee";
+    label.style.top = atBottom ? "auto" : "4px";
+    label.style.bottom = atBottom ? "4px" : "auto";
+    $("bar").classList.toggle("flipped", flipped());
+    $("bar").setAttribute("role", "img");
+    $("bar").setAttribute("aria-label", "Evaluation " + label.textContent);
+  }
+
+  // ---------- Drawing the screen ----------
+  const fenAt = (number) => (number ? moves[number - 1].fen : START);
+  const shownFen = () => (mode === "try" || mode === "draw" ? tried.fen : fenAt(showBest ? current - 1 : current));
+  const flipped = () => me === "black";
+  const center = (i) => {
+    const x = (i % 8) + 0.5, y = Math.floor(i / 8) + 0.5;
+    return flipped() ? [8 - x, 8 - y] : [x, y];
+  };
+
+  function render() {
+    $("summary").hidden = mode !== "summary" || !game;
+    $("review").hidden = mode === "summary";
+    if (mode === "summary") return;
+
+    const editing = mode === "try" || mode === "draw";
+    const move = moves[current - 1];
+    const state = mode === "try" ? tried.states.at(-1) : readFen(shownFen());
+    const last = mode === "try" ? tried.line.at(-1) : mode === "review" && !showBest && move ? move.from + move.to : null;
+    const targets = editing && selected !== null ? legalTargets(mode === "draw" ? tried.states.at(-1) : state, selected) : [];
+
+    const squares = state.cells.map((piece, i) => {
+      const square = document.createElement("div");
+      square.className = "square";
+      if ((Math.floor(i / 8) + i) % 2) square.classList.add("dark");
+      if (last && (nameOf(i) === last.slice(0, 2) || nameOf(i) === last.slice(2, 4))) square.classList.add("moved");
+      if (i === selected) square.classList.add("selected");
+      if (targets.includes(i)) square.classList.add("target");
+      if (piece !== ".") {
+        square.classList.add(isWhite(piece) ? "white" : "black");
+        square.textContent = PIECES[piece.toLowerCase()] + "\uFE0E";
+      }
+      return square;
+    });
+    if (flipped()) squares.reverse();
+
+    const ink = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    ink.id = "ink";
+    ink.setAttribute("viewBox", "0 0 8 8");
+    const shown = mode === "draw" ? planArrows() : showBest ? [{ from: indexOf(move.best_from), to: indexOf(move.best_to), color: "#6ea3f0" }] : [];
+    if (mode === "draw" && selected !== null && targets.includes(aim)) shown.push({ from: selected, to: aim, color: "#ececee" });
+    for (const arrow of shown) drawArrow(ink, arrow);
+    for (const arrow of shown) if (arrow.number) drawNumber(ink, arrow);
+    $("board").replaceChildren(...squares, ink);
+    $("board").classList.toggle("editing", editing);
+
+    if (mode === "review" && move && !showBest) {
+      const badge = document.createElement("span"), [x, y] = center(indexOf(move.to));
+      badge.id = "badge";
+      badge.className = "icon";
+      badge.style.left = (x + 0.5) * 12.5 + "%";
+      badge.style.top = (y - 0.5) * 12.5 + "%";
+      if (x > 7) badge.style.transform = "translate(-100%, 0)";
+      else if (y < 1) badge.style.transform = "translate(-60%, 0)";
+      paintIcon(badge, labelOf(move));
+      $("board").append(badge);
+    }
+
+    drawBar();
+    $("bar").style.visibility = mode === "try" ? "hidden" : "";
+    $("graph").style.display = editing ? "none" : "block";
+    $("reviewtools").hidden = $("nav").hidden = editing;
+    $("edittools").hidden = !editing;
+    $("back").disabled = current === 0;
+    $("next").disabled = current === moves.length;
+    $("key").disabled = !moves.slice(current).some((m) => m.tag);
+    $("best").disabled = $("ask").disabled = !move;
+    $("best").setAttribute("aria-pressed", showBest);
+    $("undo").disabled = !editing || (!tried.line.length && !tried.illegal);
+    $("send").disabled = $("undo").disabled;
+    if (!editing) drawGraph();
+  }
+
+  // Each drawn move becomes a numbered arrow: blue for the player, amber for the opponent.
+  function planArrows() {
+    return tried.line.map((text, i) => {
+      const from = indexOf(text), to = indexOf(text.slice(2)), white = isWhite(tried.states[i].cells[from]);
+      return { from, to, number: i + 1, color: white === (me === "white") ? "#6ea3f0" : "#d8a657" };
+    });
+  }
+
+  function addShape(svg, tag, attributes, text) {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    if (text) element.textContent = text;
+    svg.append(element);
+  }
+
+  const asPoints = (points) => points.map((p) => p.join(",")).join(" ");
+
+  function drawArrow(svg, arrow) {
+    const { line, head } = arrowShape(arrow);
+    addShape(svg, "polyline", { points: asPoints(line), fill: "none", stroke: arrow.color, "stroke-width": 0.13, "stroke-linecap": "round" });
+    addShape(svg, "polygon", { points: asPoints(head), fill: arrow.color });
+  }
+
+  // The number sits near the start of the arrow. Arrows that start on the same square get spread out.
+  function numberSpot(arrow) {
+    const [x1, y1] = center(arrow.from), [x2, y2] = center(arrow.to), length = Math.hypot(x2 - x1, y2 - y1);
+    const part = Math.min(0.5, 0.62 / length);
+    return [x1 + (x2 - x1) * part, y1 + (y2 - y1) * part];
+  }
+
+  function drawNumber(svg, arrow) {
+    const [x, y] = numberSpot(arrow);
+    addShape(svg, "circle", { cx: x, cy: y, r: 0.2, fill: "#1b1c1e", stroke: arrow.color, "stroke-width": 0.05 });
+    addShape(svg, "text", { x, y: y + 0.085, "text-anchor": "middle", "font-size": 0.24, "font-weight": 700, "font-family": "Segoe UI, system-ui, sans-serif", fill: "#ffffff" }, String(arrow.number));
+  }
+
+  function arrowShape({ from, to }) {
+    const [x1, y1] = center(from), [x2, y2] = center(to), length = Math.hypot(x2 - x1, y2 - y1);
+    const ux = (x2 - x1) / length, uy = (y2 - y1) / length, bx = x2 - ux * 0.36, by = y2 - uy * 0.36;
+    return { line: [[x1, y1], [bx, by]], head: [[x2, y2], [bx - uy * 0.2, by + ux * 0.2], [bx + uy * 0.2, by - ux * 0.2]] };
+  }
+
+  function drawGraph() {
+    const svg = $("graph"), total = moves.length || 1;
+    svg.setAttribute("viewBox", `0 0 ${total} 100`);
+    const line = [50, ...moves.map((m) => m.white_win)].map((value, i) => `${i},${100 - value}`).join(" ");
+    const add = (tag, attributes) => {
+      const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [key, value] of Object.entries({ "vector-effect": "non-scaling-stroke", ...attributes })) element.setAttribute(key, value);
+      svg.append(element);
+    };
+    svg.replaceChildren();
+    add("polygon", { points: `0,100 ${line} ${total},100`, fill: "#6a6e75" });
+    add("line", { x1: 0, x2: total, y1: 50, y2: 50, stroke: "#45484d", "stroke-width": 1 });
+    moves.forEach((m, i) => {
+      if (m.tag) add("line", { x1: i + 1, x2: i + 1, y1: 100 - m.white_win, y2: 100 - m.white_win + 0.01, stroke: LABELS[labelOf(m)][2], "stroke-width": 6, "stroke-linecap": "round" });
+    });
+    add("line", { x1: current, x2: current, y1: 0, y2: 100, stroke: "#ececee", "stroke-width": 1.5 });
+  }
+
+  // ---------- Reviewing ----------
+  function goTo(number) {
+    mode = "review";
+    showBest = false;
+    current = Math.max(0, Math.min(number, moves.length));
+    const move = moves[current - 1];
+    if (move) {
+      const [mood, text] = describe(move);
+      say(mood, `${move.move} ${LABELS[labelOf(move)][0].toLowerCase()}`, text, labelOf(move));
+    } else say("calm", "Here we go", "Step through the game, or jump straight to the key moments.");
+    render();
+  }
+
+  function showSummary() {
+    mode = "summary";
+    const result = game.my_result, draws = ["agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"];
+    const keys = moves.filter((m) => m.tag).length;
+    const opening = result === "win" ? "Nice win!" : draws.includes(result) ? "A hard-fought draw." : "Tough one, but there's a lot to learn here.";
+    say(result === "win" ? "happy" : "calm", `You vs ${game.opponent}`, `${opening} I found ${keys} key moment${keys === 1 ? "" : "s"}.`);
+    render();
+  }
+
+  function showGame(data) {
+    game = data.game;
+    moves = data.moves;
+    me = game.my_color;
+    const other = me === "white" ? "black" : "white";
+    const percent = (value) => (value === null ? "–" : Math.round(value) + "%");
+    $("mine").textContent = percent(data[me + "_accuracy"]);
+    $("theirs").textContent = percent(data[other + "_accuracy"]);
+    $("theirname").textContent = game.opponent;
+    $("opening").textContent = data.opening.split("...")[0].replace(/ \d.*$/, "");
+    const count = (color, label) => moves.filter((m) => m.color === color && labelOf(m) === label).length;
+    $("counts").replaceChildren(...Object.keys(LABELS).map((label) => {
+      const row = document.createElement("tr"), cells = [0, 1, 2].map(() => row.insertCell());
+      const icon = document.createElement("span");
+      icon.className = "icon";
+      paintIcon(icon, label);
+      cells[0].textContent = count(me, label);
+      cells[1].append(icon, LABELS[label][0]);
+      cells[2].textContent = count(other, label);
+      for (const cell of [cells[0], cells[2]]) cell.classList.toggle("none", cell.textContent === "0");
+      return row;
+    }));
+    current = 0;
+    showSummary();
+  }
+
+  // ---------- Trying moves and drawing ----------
+  function startTry() {
+    const move = moves[current - 1];
+    if (move && move.color === me) current -= 1;  // go back to before the player's own move
+    mode = "try";
+    showBest = false;
+    selected = null;
+    tried = { fen: fenAt(current), states: [readFen(fenAt(current))], line: [], illegal: null };
+    $("question").value = "";
+    say("happy", "Show me your idea", `Play the moves you had in mind, for both sides. ${tried.states[0].whiteToMove ? "White" : "Black"} moves first.`);
+    render();
+  }
+
+  function attempt(from, to) {
+    const state = tried.states.at(-1), text = nameOf(from) + nameOf(to);
+    selected = null;
+    if (legalTargets(state, from).includes(to)) {
+      tried.states.push(play(state, from, to));
+      tried.line.push(text);
+      tried.illegal = null;
+      say("calm", "Got it", `Your idea so far: ${tried.line.map(pretty).join(", ")}. Keep going, or ask Claude about it.`);
+      if (tried.line.length === 10) say("calm", "That's plenty", "I can check up to 10 moves. Ask Claude about this line.");
+    } else {
+      tried.illegal = text;
+      say("worried", "That move isn't allowed", `You can't play ${pretty(text)} here. Want to know why? Ask Claude.`);
+    }
+    render();
+  }
+
+  const pretty = (text) => text.slice(0, 2) + " to " + text.slice(2);
+
+  function startDraw() {
+    mode = "draw";
+    selected = aim = null;
+    tried = { fen: fenAt(current), states: [readFen(fenAt(current))], line: [], illegal: null };
+    $("question").value = "";
+    say("calm", "Draw your plan", "Drag a piece to where it should go. Each move gets a number: 1, 2, 3.");
+    render();
+  }
+
+  // Only real moves become arrows. The plan can skip the opponent's replies.
+  function drawMove(from, to) {
+    const state = tried.states.at(-1), piece = state.cells[from];
+    selected = aim = null;
+    if (legalTargets(state, from).includes(to)) {
+      tried.states.push(play(state, from, to));
+      tried.line.push(nameOf(from) + nameOf(to));
+      const count = tried.line.length;
+      say("calm", `Move ${count}: ${pretty(tried.line.at(-1))}`, count === 10 ? "That's the longest plan I can check. Ask Claude about it." : "Draw the next move, or ask Claude about your plan.");
+    } else {
+      selected = from;  // keep the dots visible
+      say("calm", "That isn't a legal move", `The ${NAMES[piece.toLowerCase()]} on ${nameOf(from)} can't go to ${nameOf(to)}. The dots show where it can go.`);
+    }
+    render();
+  }
+
+  function pointAt(event) {
+    const box = $("board").getBoundingClientRect();
+    const clamp = (value) => Math.max(0, Math.min(7.999, value));
+    const x = clamp(((event.clientX - box.left) / box.width) * 8), y = clamp(((event.clientY - box.top) / box.height) * 8);
+    const i = Math.floor(y) * 8 + Math.floor(x);
+    return flipped() ? 63 - i : i;
+  }
+
+  let pressed = null;
+  $("board").addEventListener("pointerdown", (event) => {
+    if ((mode !== "try" && mode !== "draw") || tried.line.length === 10) return;
+    const index = pointAt(event), state = tried.states.at(-1), piece = state.cells[index];
+    const finish = mode === "draw" ? drawMove : attempt;
+    pressed = index;
+    if (selected !== null && legalTargets(state, selected).includes(index)) finish(selected, index);
+    else if (piece !== "." && (mode === "draw" || isWhite(piece) === state.whiteToMove)) selected = index;
+    else if (selected !== null) finish(selected, index);
+    else if (piece !== ".") say("calm", "Not yet", `It's ${state.whiteToMove ? "White" : "Black"}'s turn to move.`);
+    render();
+  });
+  window.addEventListener("pointermove", (event) => {
+    if (pressed === null || mode !== "draw" || selected === null) return;
+    const index = pointAt(event);
+    if (index !== aim) { aim = index; render(); }
+  });
+  window.addEventListener("pointerup", (event) => {
+    if (pressed === null) return;
+    const from = pressed, to = pointAt(event);
+    pressed = aim = null;
+    if (selected === from && to !== from) (mode === "draw" ? drawMove : attempt)(from, to);
+  });
+  window.addEventListener("pointercancel", () => { pressed = aim = null; });
+
+  function undo() {
+    if (tried.illegal) tried.illegal = null;
+    else { tried.line.pop(); tried.states.pop(); }
+    selected = null;
+    say("calm", "Taken back", tried.line.length ? `Your idea so far: ${tried.line.map(pretty).join(", ")}.` : "Start with your first move.");
+    render();
+  }
+
+  function boardPicture() {
+    const size = 60, canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
+    canvas.width = canvas.height = size * 8;
+    const cells = readFen(shownFen()).cells;
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    cells.forEach((piece, i) => {
+      const [x, y] = center(i).map((value) => value * size);
+      pen.fillStyle = (Math.floor(i / 8) + i) % 2 ? "#747b86" : "#c3c7cd";
+      pen.fillRect(x - size / 2, y - size / 2, size, size);
+      pen.fillStyle = "#1b1c1e";
+      pen.font = "11px sans-serif";
+      pen.fillText(nameOf(i), x - size / 2 + 10, y - size / 2 + 9);
+      if (piece === ".") return;
+      pen.font = '46px "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif';
+      pen.lineWidth = 2;
+      pen.strokeStyle = "#333333";
+      pen.fillStyle = isWhite(piece) ? "#ffffff" : "#2b2b2b";
+      const glyph = PIECES[piece.toLowerCase()] + "\uFE0E";
+      if (isWhite(piece)) pen.strokeText(glyph, x, y + 3);
+      pen.fillText(glyph, x, y + 3);
+    });
+    pen.lineCap = "round";
+    const trace = (points) => { pen.beginPath(); points.forEach(([x, y]) => pen.lineTo(x * size, y * size)); };
+    for (const arrow of planArrows()) {
+      const { line, head } = arrowShape(arrow);
+      pen.strokeStyle = pen.fillStyle = arrow.color;
+      pen.lineWidth = 8;
+      trace(line);
+      pen.stroke();
+      trace(head);
+      pen.fill();
+    }
+    for (const arrow of planArrows()) {
+      const [x, y] = numberSpot(arrow).map((value) => value * size);
+      pen.beginPath();
+      pen.arc(x, y, 12, 0, Math.PI * 2);
+      pen.fillStyle = "#1b1c1e";
+      pen.fill();
+      pen.lineWidth = 3;
+      pen.strokeStyle = arrow.color;
+      pen.stroke();
+      pen.fillStyle = "#ffffff";
+      pen.font = "bold 14px sans-serif";
+      pen.fillText(arrow.number, x, y + 1);
+    }
+    return canvas.toDataURL("image/png").split(",")[1];
+  }
+
+  // ---------- Asking Claude ----------
+  async function ask() {
+    const move = moves[current - 1], where = move ? `after ${move.move}` : "at the start", side = me === "white" ? "White" : "Black";
+    const extra = $("question").value.trim();
+    let text;
+    if (mode === "try") {
+      const line = [...tried.line, ...(tried.illegal ? [tried.illegal] : [])];
+      text = `In my latest game I was ${side}. ${where[0].toUpperCase() + where.slice(1)}, I wanted to try: ${line.map(pretty).join(", ")}. `
+        + (tried.illegal ? `The board says ${pretty(tried.illegal)} isn't allowed. Why can't I play it? ` : "What's the problem with my idea, or does it work? ")
+        + `Check it with check_moves first.\nPosition (FEN): ${tried.fen}\nMoves: ${line.join(" ")}`;
+    } else if (mode === "draw") {
+      const colors = tried.line.map((move, i) => isWhite(tried.states[i].cells[indexOf(move)]));
+      const steps = tried.line.map((move, i) => `${i + 1}. ${colors[i] ? "White" : "Black"} ${pretty(move)}`).join("\n");
+      const inTurn = colors.every((white, i) => white === (tried.states[0].whiteToMove === (i % 2 === 0)));
+      let id = null;
+      try {
+        const saved = await request("tools/call", { name: "save_drawing", arguments: { png_base64: boardPicture() } });
+        if (!saved.isError) id = saved.content[0].text;
+      } catch { /* The numbered moves still describe the plan. */ }
+      text = `I drew a plan on the board ${where}. I was ${side}. Does it work?\n${steps}\nPosition (FEN): ${tried.fen}`
+        + (inTurn ? `\nCheck it with check_moves first. Moves: ${tried.line.join(" ")}` : "\nMy plan skips some turns. Use check_moves to find the best replies in between.")
+        + (id ? `\nSee my drawing with get_drawing, drawing_id: ${id}` : "");
+    } else {
+      text = `Explain ${move.move} from my latest game in plain words. I was ${side}. `
+        + `Stockfish calls it: ${LABELS[labelOf(move)][0].toLowerCase()}. The eval went from ${move.eval_before} to ${move.eval_after} (White's side). `
+        + `Best was ${move.best_line}.` + (move.reply_line ? ` The best reply now is ${move.reply_line}.` : "")
+        + `\nPosition before the move (FEN): ${fenAt(current - 1)}`;
+    }
+    if (mode !== "review" && extra) text += `\nMy question: ${extra}`;
+
+    $("send").disabled = $("ask").disabled = true;
+    try {
+      const result = await request("ui/message", { role: "user", content: [{ type: "text", text }] });
+      if (result && result.isError) throw new Error("refused");
+      say("happy", "Over to Claude", "Your question is in the chat. If it's waiting in the message box, press send.");
+    } catch {
+      say("worried", "That didn't go through", "Claude didn't take the question. Wait a moment, then try again.");
+    }
+    $("send").disabled = $("ask").disabled = false;
+  }
+
+  // ---------- Buttons and keys ----------
+  $("start").onclick = () => goTo(0);
+  $("home").onclick = showSummary;
+  $("back").onclick = () => goTo(current - 1);
+  $("next").onclick = () => goTo(current + 1);
+  $("key").onclick = () => goTo(current + 1 + moves.slice(current).findIndex((m) => m.tag));
+  $("best").onclick = () => {
+    if (showBest) return goTo(current);
+    const move = moves[current - 1];
+    showBest = true;
+    say("calm", `Best was ${move.best_move}`, `Stockfish's plan: ${move.best_line}`, "best");
+    render();
+  };
+  $("try").onclick = startTry;
+  $("draw").onclick = () => { showBest = false; startDraw(); };
+  $("undo").onclick = undo;
+  $("cancel").onclick = () => goTo(current);
+  $("ask").onclick = $("send").onclick = ask;
+  $("graph").onclick = (event) => {
+    const box = $("graph").getBoundingClientRect();
+    goTo(Math.round(((event.clientX - box.left) / box.width) * moves.length));
+  };
+  document.addEventListener("keydown", (event) => {
+    if (mode !== "review" || event.target.tagName === "INPUT") return;
+    if (event.key === "ArrowLeft") goTo(current - 1);
+    if (event.key === "ArrowRight") goTo(current + 1);
+  });
+
+  // ---------- Talking to Claude ----------
+  const waiting = new Map();
+  let nextId = 1;
+  let context = {};
+
+  function notify(method, params) {
+    window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+  }
+
+  function request(method, params) {
+    const id = nextId++;
+    window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { waiting.delete(id); reject(new Error("No answer")); }, 60000);
+      waiting.set(id, { resolve, reject, timer });
+    });
+  }
+
+  function useContext(changes) {
+    context = { ...context, ...changes };
+    const side = context.displayMode === "fullscreen", inset = context.safeAreaInsets || {};
+    document.body.classList.toggle("fullscreen", side);
+    document.body.style.padding = ["top", "right", "bottom", "left"].map((edge) => (inset[edge] || 0) + "px").join(" ");
+    $("expand").hidden = side || !(context.availableDisplayModes || []).includes("fullscreen");
+  }
+  $("expand").onclick = () => request("ui/request-display-mode", { mode: "fullscreen" }).catch(() => {});
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent || !event.data) return;
+    const { id, method, params, result, error } = event.data;
+    if (!method && waiting.has(id)) {
+      const { resolve, reject, timer } = waiting.get(id);
+      clearTimeout(timer);
+      waiting.delete(id);
+      return error ? reject(new Error(error.message)) : resolve(result);
+    }
+    if (method === "ui/notifications/host-context-changed") useContext(params);
+    if (method === "ui/notifications/tool-result") {
+      if (params.structuredContent && params.structuredContent.moves) showGame(params.structuredContent);
+      else say("worried", "I couldn't review that game", params.content && params.content[0] ? params.content[0].text : "Ask Claude to try again.");
+    }
+    if (method === "ui/notifications/tool-cancelled") say("calm", "Stopped", "The review was cancelled. Ask Claude to start it again.");
+  });
+
+  render();
+  request("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    appInfo: { name: "chess-coach-claude", version: "0.3.0" },
+    // Listing only "fullscreen" makes Claude open the page beside the chat, not in it.
+    appCapabilities: { availableDisplayModes: ["fullscreen"] },
+  }).then((answer) => {
+    useContext(answer.hostContext || {});
+    notify("ui/notifications/initialized", {});
+    new ResizeObserver(() => {
+      notify("ui/notifications/size-changed", { width: window.innerWidth, height: Math.ceil(document.querySelector("main").getBoundingClientRect().height) });
+    }).observe(document.querySelector("main"));
+  });
+</script>
+</body>
+</html>
