@@ -4,7 +4,7 @@ A free chess plugin for Claude, built as an MCP server. Type `/chess` and see yo
 
 <img src="docs/board.png" alt="The review board showing a blunder and the better move" width="380">
 
-🌐 **[Website and demo](https://chesschat-claudeplugin-docs.vercel.app/)**
+🌐 **[Website and demo](https://chessclaudeplugin.vercel.app/)**
 
 ✅ Free &nbsp; ✅ No API key &nbsp; ✅ No chess.com password
 
