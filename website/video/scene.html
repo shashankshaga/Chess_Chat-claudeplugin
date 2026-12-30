@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- The website's video is recorded from this page. Open /video/scene.html on the dev server to preview it. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video scene</title>
+<style>
+  @font-face { font-family: Inter; src: url(/inter.woff2) format("woff2"); font-weight: 100 900; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; height: 100vh; overflow: hidden; background: #faf9f5; color: #1f1e1b; font: 15px/1.5 Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+  p, ul { margin: 0; }
+  #app { position: absolute; inset: 0; }
+  .line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Narrow menu on the left */
+  #rail { position: absolute; left: 0; top: 0; bottom: 0; width: 52px; padding: 16px 0; display: flex; flex-direction: column; align-items: center; gap: 22px; border-right: 1px solid #e6e3d8; background: #f5f3ec; color: #6b6860; }
+  #rail svg { width: 20px; }
+  #rail i { margin-top: auto; width: 28px; height: 28px; border-radius: 50%; background: #3d3c38; }
+
+  #chat { position: absolute; left: 52px; top: 0; bottom: 0; right: 0; }
+  #title { position: absolute; left: 0; right: 0; top: 0; z-index: 2; height: 46px; padding: 12px 22px; background: #faf9f5; font-size: 14px; font-weight: 500; }
+  #log { position: absolute; left: 0; right: 0; top: 46px; bottom: 118px; overflow: hidden; }
+  #inner { position: absolute; left: 0; right: 0; top: 0; max-width: 640px; margin: auto; padding: 10px 24px 14px; display: grid; gap: 16px; }
+  .you { justify-self: end; max-width: 85%; padding: 10px 16px; border-radius: 14px; background: #efece2; }
+  .tool { display: flex; align-items: center; gap: 10px; color: #6b6860; font-size: 14px; }
+  .tool svg { flex: none; width: 18px; height: 18px; fill: none; stroke: #6b6860; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .reply { font: 16px/1.5 Georgia, serif; font-variant-numeric: lining-nums; }
+  .reply p + p, .reply ul + p, .reply p + blockquote, .reply blockquote + p, .reply ul + blockquote { margin-top: 9px; }
+  .reply ul { padding-left: 22px; }
+  .reply blockquote { margin: 0; padding-left: 14px; border-left: 3px solid #dcd8ca; color: #5b5850; }
+
+  #hello { position: absolute; left: 0; right: 0; text-align: center; font: 34px/1.2 Georgia, serif; letter-spacing: -.01em; }
+  #box { position: absolute; left: 24px; right: 24px; max-width: 592px; height: 98px; margin: auto; padding: 14px 14px 12px 18px; border: 1px solid #dcd8ca; border-radius: 20px; background: #fff; box-shadow: 0 4px 20px rgba(60, 50, 20, .07); }
+  #typed.empty { color: #8a867a; }
+  #typed b { color: #b04a26; font-weight: 500; }
+  #typed i { display: inline-block; width: 2px; height: 1.15em; margin-left: 1px; background: #1f1e1b; vertical-align: -.2em; }
+  #plus { position: absolute; left: 14px; bottom: 14px; width: 24px; color: #6b6860; }
+  #send { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #c96442; }
+  #send svg { width: 18px; stroke: #fff; stroke-width: 2.2; }
+  #menu { position: absolute; left: -1px; right: -1px; top: 106px; padding: 7px; border: 1px solid #dcd8ca; border-radius: 14px; background: #fff; box-shadow: 0 10px 30px rgba(60, 50, 20, .14); }
+  #menu div { padding: 9px 12px; border-radius: 9px; background: #f3f0e7; font-size: 14px; }
+  #menu span { margin-left: 10px; color: #6b6860; }
+
+  /* The review board, matching server/board.html */
+  #panel { position: absolute; top: 0; right: 0; bottom: 0; width: 424px; border-left: 1px solid #e6e3d8; background: #10131b; color: #fff; font-size: 14px; }
+  #tab { display: flex; justify-content: space-between; align-items: center; height: 46px; padding: 0 16px; background: #faf9f5; color: #1f1e1b; font-weight: 500; }
+  #tab svg { width: 18px; color: #6b6860; }
+  #review { padding: 14px 16px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .top { font-size: 13px; }
+  .top b { font-weight: 600; }
+  #boardrow { display: grid; grid-template-columns: 8px 1fr; gap: 8px; margin: 10px 0; }
+  #bar { border-radius: 4px; overflow: hidden; background: #3d4557; }
+  #bar i { display: block; background: #fff; }
+  #board { display: block; width: 100%; border-radius: 8px; }
+  #status { min-height: 26px; }
+  #status b { font-size: 16px; font-weight: 600; margin-right: 6px; }
+  .tag { display: inline-block; margin-right: 6px; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .blunder { background: #c0322b; } .mistake { background: #a65310; } .best { background: #2f7a48; }
+  .soft { color: #aeb7c9; }
+  #graph { display: block; width: 100%; height: 38px; margin-top: 8px; border-radius: 8px; background: #2a3040; }
+  .buttons { display: flex; gap: 8px; margin-top: 8px; }
+  .buttons span { display: grid; place-items: center; height: 40px; padding: 0 13px; border-radius: 10px; background: #2a3040; font-weight: 500; white-space: nowrap; }
+  .buttons svg { width: 18px; stroke-width: 2; }
+  .buttons .on { box-shadow: inset 0 0 0 2px #5a9bff; }
+  .buttons .main { background: #2461e8; }
+  .buttons .wide { flex: 1; padding: 0 4px; }
+  .buttons .down { filter: brightness(1.45); }
+
+  #cursor { position: absolute; left: 0; top: 0; width: 26px; z-index: 5; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+  #ring { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px; border: 3px solid #5a9bff; border-radius: 50%; z-index: 4; }
+  #fade { position: absolute; inset: 0; z-index: 9; background: #faf9f5; pointer-events: none; }
+
+  /* Phone version: the board sits above the chat */
+  .tall #rail, .tall #tab, .tall #graph { display: none; }
+  .tall #chat { left: 0; }
+  .tall #panel { left: 0; width: 100%; bottom: auto; height: 420px; border: 0; }
+  .tall #review { padding: 12px 14px; }
+  .tall #boardrow { width: 256px; margin: 8px auto; }
+  .tall .buttons span { height: 38px; padding: 0 10px; font-size: 13px; }
+  .tall .buttons .wide { padding: 0 2px; }
+  .tall #title { height: 38px; padding: 9px 16px; }
+  .tall #log { top: 38px; bottom: 106px; }
+  .tall #inner { padding: 6px 16px 12px; gap: 12px; }
+  .tall .reply { font-size: 15px; }
+  .tall #hello { font-size: 28px; }
+  .tall #box { left: 10px; right: 10px; height: 90px; }
+  .tall #menu { top: 98px; }
+  .tall #menu span { display: block; margin: 2px 0 0; }
+</style>
+</head>
+<body>
+<div id="defs" style="position:absolute;width:0;height:0"></div>
+<div id="app">
+  <div id="rail">
+    <svg class="line" viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M7.5 3.5v13"/></svg>
+    <svg class="line" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg>
+    <svg class="line" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5"/><path d="m13 13 4 4"/></svg>
+    <svg class="line" viewBox="0 0 20 20"><path d="M3 5.5A2.5 2.5 0 0 1 5.500 3h9A2.500 2.500 0 0 1 17 5.500v5A2.500 2.500 0 0 1 14.500 13H9l-4 4v-4.050A2.500 2.500 0 0 1 3 10.500z"/></svg>
+    <i></i>
+  </div>
+  <div id="chat">
+    <div id="title">Latest chess game review</div>
+    <div id="log"><div id="inner"></div></div>
+    <div id="hello">Ready for a game review?</div>
+    <div id="box">
+      <div id="typed"></div>
+      <svg id="plus" class="line" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <div id="send"><svg class="line" viewBox="0 0 20 20"><path d="M10 16V4m-5 5 5-5 5 5"/></svg></div>
+      <div id="menu"><div>/chess<span>Reviews your latest chess.com game</span></div></div>
+    </div>
+  </div>
+  <div id="panel">
+    <div id="tab">Game review<svg class="line" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></div>
+    <div id="review">
+      <div class="row top"><b>You vs Opponent</b><span class="soft">Accuracy 79.5% vs 85.4%</span></div>
+      <div id="boardrow"><div id="bar"><i></i></div><svg id="board" viewBox="0 0 360 360"></svg></div>
+      <div id="status" class="row"></div>
+      <svg id="graph" viewBox="0 0 75 100" preserveAspectRatio="none"></svg>
+      <div class="buttons">
+        <span><svg class="line" viewBox="0 0 20 20"><path d="M12 4 6 10l6 6"/></svg></span>
+        <span><svg class="line" viewBox="0 0 20 20"><path d="m8 4 6 6-6 6"/></svg></span>
+        <span class="on">Show best</span><span id="key" class="main wide">Next key moment</span>
+      </div>
+      <div class="buttons"><span class="wide">Try a move</span><span class="wide">Draw a plan</span><span id="askc" class="wide">Ask Claude</span></div>
+    </div>
+  </div>
+  <div id="ring"></div>
+  <svg id="cursor" viewBox="0 0 24 24"><path d="M5 2.5v17l4.6-4.3 2.9 6.6 3.1-1.4-2.9-6.4h6.2z" fill="#10131b" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+  <div id="fade"></div>
+</div>
+<script type="module">
+import { MOVES } from "/src/game.js";
+import pieces from "/src/pieces.svg?raw";
+
+const $ = (id) => document.getElementById(id);
+$("defs").innerHTML = `<svg width="0" height="0">${pieces}</svg>`;
+const tall = innerWidth < 600;
+document.body.classList.toggle("tall", tall);
+
+// ---------- The script. Times are in seconds ----------
+const ASK = "/chess your_username";
+const T = { type: 0.9, send: 3.7, tool: 4.3, check: 5.4, done: 8.2, panel: 8.5, reply: 9.2, toAsk: 14.6, ask: 15.5, answer: 16.4, toKey: 20.4, key: 21.3, key2: 23.1, fade: 25.3, end: 25.8 };
+window.DURATION = T.end;
+
+const REVIEW = `<p><b>Lost as Black vs Opponent</b> (Reti Opening, 79.5% accuracy)</p>
+<p>You fought back into a winning position, then 28... Rb3 gave it away.</p>
+<p><b>Weaknesses</b></p><ul><li>Missed a winning check on move 28</li><li>13... c5 left d6 without a guard</li></ul>
+<p><b>What got exploited</b></p><ul><li>White's knight landed on d6, then won a rook</li></ul>
+<blockquote>"The winner of the game is the player who makes the next-to-last mistake." (Savielly Tartakower)</blockquote>
+<p>Ask me anything about the game, like "Why was 28... Rb3 bad?"</p>`;
+const ANSWER = `<p>It saved your rook but missed a win.</p>
+<ul><li>28... Bb4+ is check, so White has to respond</li><li>After 29. Ke2 Rd2+ 30. Kf3, your bishop takes the rook on a6</li></ul>`;
+
+// ---------- Helpers ----------
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const between = (t, a, length) => ease((t - a) / length);
+const NS = `xmlns="http://www.w3.org/2000/svg"`;
+
+// Shows the first part of some HTML, as if it were being written
+function reveal(html, share) {
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  let left = Math.floor(box.textContent.length * clamp(share));
+  (function cut(node) {
+    for (const child of [...node.childNodes]) {
+      if (left <= 0) child.remove();
+      else if (child.nodeType === 3) { child.data = child.data.slice(0, left); left -= child.data.length; }
+      else cut(child);
+    }
+  })(box);
+  return box.innerHTML;
+}
+
+const xy = (s) => [(7 - "abcdefgh".indexOf(s[0])) * 45, (s[1] - 1) * 45];
+function boardSvg(at, slide) {
+  const m = MOVES[at - 1];
+  let squares = "", men = "";
+  m.position.split("/").forEach((row, r) => [...row.replace(/\d/g, (n) => ".".repeat(n))].forEach((p, f) => {
+    const name = "abcdefgh"[f] + (8 - r);
+    let [x, y] = xy(name);
+    const fill = name === m.from || name === m.to ? "#f4d56f" : (r + f) % 2 ? "#7795cb" : "#e9eef8";
+    squares += `<rect x="${x}" y="${y}" width="45.2" height="45.2" fill="${fill}"/>`;
+    if (p === ".") return;
+    if (name === m.to) { const [a, b] = xy(m.from); x += (a - x) * (1 - slide); y += (b - y) * (1 - slide); }
+    men += `<use href="#${p === p.toLowerCase() ? "b" : "w"}${p.toLowerCase()}" x="${x}" y="${y}"/>`;
+  }));
+  let arrow = "";
+  if (slide === 1 && (m.tag === "blunder" || m.tag === "mistake")) {
+    const [x1, y1] = xy(m.bestFrom).map((n) => n + 22.5), [x2, y2] = xy(m.bestTo).map((n) => n + 22.5);
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    arrow = `<path transform="translate(${x1} ${y1}) rotate(${Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI})" fill="#1f8a4c" opacity=".88" d="M10-4H${L - 18}V-12L${L} 0 ${L - 18} 12V4H10z"/>`;
+  }
+  return squares + men + arrow;
+}
+
+const score = (text) => (Number(text) > 0 ? "+" : "") + Number(text).toFixed(1);
+const TAGS = { blunder: "Blunder", mistake: "Mistake", best: "Great move" };
+const GRAPH = MOVES.map((m, i) => `${i + 1},${100 - m.chance}`).join(" ");
+const nextKey = (at) => MOVES.findIndex((m, i) => i + 1 > at && m.tag) + 1;
+const FIRST = 56, SECOND = nextKey(FIRST), THIRD = nextKey(SECOND);
+const middle = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width * 0.6, r.y + r.height * 0.6]; };
+
+// ---------- Draws the scene at one moment. Call it with times in order ----------
+let scroll = 0;
+window.draw = (t) => {
+  if (t === 0) scroll = 0;
+  const W = innerWidth, H = innerHeight;
+  const open = between(t, T.panel, 0.7);
+
+  // The message box starts in the middle, then drops to the bottom once the chat begins
+  const chat = $("chat"), boxHeight = tall ? 90 : 98;
+  const letters = 6 * clamp((t - T.type) / 0.6) + (ASK.length - 6) * clamp((t - T.type - 1.4) / 0.9); // pauses after /chess
+  const text = t < T.send ? ASK.slice(0, Math.floor(letters)) : "";
+  const command = text.slice(0, 6), rest = text.slice(6);
+  $("typed").className = text ? "" : "empty";
+  $("typed").innerHTML = text ? `<b>${command}</b>${rest}<i></i>` : t < T.send ? "How can I help you today?" : "Reply...";
+  $("send").style.opacity = text ? 1 : 0.45;
+  $("menu").style.display = text && !rest ? "" : "none";
+  $("hello").style.opacity = 1 - between(t, T.send, 0.25);
+  $("title").style.opacity = between(t, T.send + 0.2, 0.3);
+
+  let log = "";
+  if (t >= T.send) log += `<div class="you">${ASK}</div>`;
+  if (t >= T.tool) {
+    const done = t >= T.done;
+    const count = Math.round(75 * clamp((t - T.check) / (T.done - T.check - 0.3)));
+    const words = done ? "Used chess-coach-claude to check all 75 moves" : t < T.check ? "Getting your latest game from chess.com" : `Stockfish is checking move ${Math.max(1, count)} of 75`;
+    const icon = done ? `<path d="m5 12.5 4.5 4.5L19 7.5" stroke="#2f7a48"/>` : `<path d="M12 3a9 9 0 1 1-9 9" transform="rotate(${t * 400} 12 12)"/>`;
+    log += `<div class="tool"><svg viewBox="0 0 24 24">${icon}</svg>${words}</div>`;
+  }
+  if (t >= T.reply) log += `<div class="reply">${reveal(REVIEW, (t - T.reply) / 3.6)}</div>`;
+  if (t >= T.ask + 0.25) log += `<div class="you">Explain 28... Rb3 from my latest game in plain words. I was Black.</div>`;
+  if (t >= T.answer) log += `<div class="reply">${reveal(ANSWER, (t - T.answer) / 2.2)}</div>`;
+  $("inner").innerHTML = log;
+
+  // Panel: slides in from the side, or from the top on phones
+  const panel = $("panel");
+  if (tall) {
+    panel.style.transform = `translateY(${-(1 - open) * 420}px)`;
+    chat.style.top = `${open * 420}px`;
+  } else {
+    panel.style.transform = `translateX(${(1 - open) * 424}px)`;
+    chat.style.right = `${open * 424}px`;
+  }
+  panel.style.visibility = open ? "visible" : "hidden";
+
+  const low = chat.offsetHeight - boxHeight - (tall ? 10 : 16), mid = H * 0.44;
+  $("box").style.top = `${mid + (low - mid) * between(t, T.send, 0.45)}px`;
+  $("hello").style.top = `${mid - (tall ? 60 : 72)}px`;
+
+  // Keep the newest message in view
+  const goal = Math.max(0, $("inner").offsetHeight - $("log").offsetHeight);
+  scroll += (goal - scroll) * 0.16;
+  $("inner").style.transform = `translateY(${-scroll}px)`;
+
+  // Board
+  const at = t < T.key ? FIRST : t < T.key2 ? SECOND : THIRD;
+  const since = t - (at === FIRST ? T.panel + 0.7 : at === SECOND ? T.key : T.key2);
+  const m = MOVES[at - 1];
+  $("board").innerHTML = boardSvg(at, between(since, 0, 0.3) || 0);
+  $("bar").firstElementChild.style.height = `${m.chance}%`;
+  $("status").innerHTML = `<span><b>${m.move}</b>${m.tag ? `<span class="tag ${m.tag}">${TAGS[m.tag]}</span>` : ""}<span class="soft">${score(m.score)}</span></span><span class="soft">${m.tag === "best" ? "" : `Better was ${m.best}`}</span>`;
+  $("graph").innerHTML = `<polygon points="0,100 0,50 ${GRAPH} 75,100" fill="#dfe6f4"/><rect x="${at - 0.35}" width=".7" height="100" fill="#3f8cff"/>`;
+
+  // Pointer
+  const stops = [[0, [W * 0.72, H * 0.6]], [T.send - 0.6, null, "send"], [T.toAsk - 0.1, [W * 0.5, H * 0.72]], [T.ask - 0.1, null, "askc"], [T.toKey, null, "askc"], [T.key - 0.1, null, "key"]];
+  const place = ([, spot, id]) => spot ?? middle($(id));
+  let i = stops.findLastIndex(([when]) => when <= t);
+  let [x, y] = place(stops[i]);
+  if (stops[i + 1]) {
+    const [nx, ny] = place(stops[i + 1]);
+    const k = between(t, stops[i + 1][0] - 0.7, 0.7);
+    x += (nx - x) * k; y += (ny - y) * k;
+  }
+  $("cursor").style.transform = `translate(${x - 5}px, ${y - 2}px)`;
+  const click = [T.send, T.ask, T.key, T.key2].find((c) => t >= c && t < c + 0.4);
+  $("ring").style.opacity = click ? 1 - (t - click) / 0.4 : 0;
+  $("ring").style.transform = `translate(${x}px, ${y}px) scale(${click ? 0.4 + (t - click) * 2.5 : 0})`;
+  $("askc").classList.toggle("down", click === T.ask);
+  $("key").classList.toggle("down", click === T.key || click === T.key2);
+
+  // Fades to the empty chat so the loop has no jump
+  $("fade").style.opacity = Math.max(between(t, T.fade, 0.45), 1 - between(t, 0, 0.35));
+};
+
+window.READY = document.fonts.load("15px Inter").then(() => draw(0));
+if (!location.hash.includes("record")) {
+  let start = performance.now();
+  (function loop() {
+    const t = (performance.now() - start) / 1000;
+    if (t > T.end) start = performance.now();
+    draw(t > T.end ? 0 : t);
+    requestAnimationFrame(loop);
+  })();
+}
+</script>
+</body>
+</html>

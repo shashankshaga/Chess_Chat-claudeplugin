@@ -2,6 +2,8 @@
 
 Free chess game reviews inside Claude. Ask Claude to look at your latest chess.com game, and it will show the game on a board, find your biggest mistakes with Stockfish, and explain them in plain words.
 
+**[See it in action on the website](https://shashankshaga.github.io/Chess_Chat-claudeplugin/)**
+
 <img src="docs/board.png" alt="The chess-coach-claude board showing a blunder and the better move" width="380">
 
 Everything runs on your own computer. You don't need an API key or your chess.com password.
