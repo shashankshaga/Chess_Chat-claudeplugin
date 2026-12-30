@@ -82,19 +82,21 @@ Claude gets your latest game, analyzes it and opens the review next to the chat.
 
 If the review doesn't open by itself, select its card in the chat. The side panel isn't available in every Claude account.
 
-The bar beside the board shows who is ahead, in pawns: `+1.5` is good for White, `-1.0` is good for Black, and `M3` means a forced checkmate in 3 moves.
+The board opens on your biggest mistake, with a green arrow showing the better move.
+
+Next to each move is a score, in pawns: `+1.5` is good for White, `-1.0` is good for Black, and `M3` means White can force checkmate in 3 moves (`-M3` for Black). The bar beside the board shows the same thing.
 
 ### The review
 
 | Button | What it does |
 |---|---|
 | **Next key moment** | Jumps to the next blunder, mistake or great move |
-| **Best move** | Shows the move Stockfish would have played |
+| **Show best** | Turns the green arrow for Stockfish's move on or off |
 | **Try a move** | Lets you play your own idea, then ask Claude what's wrong with it. If a move isn't allowed, Claude can explain why |
 | **Draw a plan** | Lets you drag pieces to draw a plan as numbered arrows (1, 2, 3), then sends it to Claude. You can skip your opponent's replies |
 | **Ask Claude** | Asks Claude to explain the move on the board |
 
-You can also use your arrow keys, or click the graph to jump to any point.
+You can also use your arrow keys, or drag along the graph to jump to any point.
 
 When you ask a question from the board, Claude may ask you to allow the message, or put it in your message box for you to send.
 
@@ -127,5 +129,9 @@ The setup adds `/chess` to Claude Code for you and prints a command that starts 
 3. Delete the chess-coach-claude folder.
 
 ---
+
+chess-coach-claude is free to use, change and share under the [MIT License](LICENSE).
+
+The chess pieces are by Colin M.L. Burnett ([license](server/licenses.txt)). They keep their own license.
 
 chess-coach-claude is an independent project. It is not affiliated with or endorsed by chess.com, Stockfish or Anthropic.

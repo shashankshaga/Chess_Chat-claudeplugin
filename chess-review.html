@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game review</title>
+<style>
+:root{--bg:#ffffff;--card:#f6f6f4;--text:#1f1f1e;--muted:#6b6b68;--border:rgba(0,0,0,.1);--strong:rgba(0,0,0,.2);--hover:rgba(0,0,0,.05);
+--warn-bg:#FAEEDA;--warn:#854F0B;--bad-bg:#FCEBEB;--bad:#A32D2D;--good-bg:#EAF3DE;--good:#3B6D11;--acc-bg:#E6F1FB;--acc:#185FA5;--graph:#5E5E5E;--area:rgba(135,135,135,.25)}
+@media (prefers-color-scheme:dark){:root{--bg:#1f1f1e;--card:#2a2a29;--text:#ededeb;--muted:#a3a3a0;--border:rgba(255,255,255,.1);--strong:rgba(255,255,255,.22);--hover:rgba(255,255,255,.07);
+--warn-bg:#412402;--warn:#FAC775;--bad-bg:#501313;--bad:#F7C1C1;--good-bg:#173404;--good:#C0DD97;--acc-bg:#042C53;--acc:#B5D4F4;--graph:#B3B3B3;--area:rgba(179,179,179,.2)}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:18px;font-weight:500;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;color:var(--muted);font-size:13px}
+.badge{font-size:12px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.boardwrap{display:flex;gap:6px;justify-content:center}
+.bar{width:14px;background:#2C2C2C;border-radius:4px;overflow:hidden;display:flex;flex-direction:column-reverse;border:1px solid var(--strong)}
+.bar div{background:#fff;transition:height .25s}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,360px);aspect-ratio:1;border-radius:4px;overflow:hidden;border:1px solid var(--strong)}
+.sq{display:flex;align-items:center;justify-content:center;font-size:min(8vw,32px);line-height:1}
+.wp{color:#fff;-webkit-text-stroke:1.2px #2C2C2C}.bp{color:#2C2C2C}
+.info{margin-top:14px}
+.row{display:flex;align-items:center;gap:8px}
+#movename{font-size:18px;font-weight:500}
+#ev{margin-left:auto;font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--muted)}
+#comment{min-height:66px;margin:8px 0 12px}
+button{font:inherit;color:var(--text);background:transparent;border:1px solid var(--strong);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:var(--hover)}
+#plyc{margin-left:auto;font-size:12px;color:var(--muted)}
+svg{display:block;width:100%;margin-top:14px}
+.panel{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:14px}
+.panel h2{font-size:13px;font-weight:500;margin:0;padding:8px 10px;border-bottom:1px solid var(--border)}
+.km{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px}
+.km:last-child{border-bottom:0}.km:hover,.km:focus{background:var(--hover);outline:none}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.metric{background:var(--card);border-radius:8px;padding:10px 12px}
+.metric .l{font-size:12px;color:var(--muted)}.metric .v{font-size:22px;font-weight:500}
+.full{grid-column:1/-1}
+.tip{font-size:12px;color:var(--muted);margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="top">
+<h1>Game review</h1>
+<span class="badge" style="background:var(--bad-bg);color:var(--bad)">Lost · checkmate</span>
+<span style="flex-basis:100%">You (White, 1124) vs opponent (Black, 1180) · 10 min · sample game</span>
+</div>
+
+<div class="boardwrap">
+<div class="bar"><div id="bar" style="height:50%"></div></div>
+<div class="board" id="board" role="img" aria-label="Chess board"></div>
+</div>
+
+<div class="info">
+<div class="row"><span id="movename">Start</span><span id="tag" class="badge"></span><span id="ev"></span></div>
+<p id="comment" aria-live="polite"></p>
+<div class="row">
+<button id="first" aria-label="First move">&laquo;</button>
+<button id="prev" aria-label="Previous move">&lsaquo; Prev</button>
+<button id="next" aria-label="Next move">Next &rsaquo;</button>
+<button id="last" aria-label="Last move">&raquo;</button>
+<span id="plyc"></span>
+</div>
+</div>
+
+<svg id="graph" viewBox="0 0 680 100" role="img" aria-label="Evaluation graph"></svg>
+
+<div class="panel"><h2>Key moments</h2><div id="kms"></div></div>
+
+<div class="metrics">
+<div class="metric"><div class="l">Your accuracy</div><div class="v">61%</div></div>
+<div class="metric"><div class="l">Opponent</div><div class="v">92%</div></div>
+<div class="metric full"><div class="l">Opening</div>Italian game, Blackburne Shilling gambit</div>
+<div class="metric full" style="background:var(--acc-bg);color:var(--acc)"><div class="l" style="color:var(--acc)">Lesson from this game</div>Before grabbing a free pawn, check what the enemy queen attacks next.</div>
+</div>
+
+<p class="tip">Use the arrow keys to step through moves. Ask Claude about any move in the chat.</p>
+
+<script>
+const M=[
+["e2","e4","1. e4",0.3,"","A solid start. You take the center."],
+["e7","e5","1... e5",0.3,"",""],
+["g1","f3","2. Nf3",0.3,"","Develops and attacks e5. Textbook."],
+["b8","c6","2... Nc6",0.3,"",""],
+["f1","c4","3. Bc4",0.3,"","The Italian. Your bishop eyes f7, Black's weakest square."],
+["c6","d4","3... Nd4",0.9,"dubious","Black sets a trap. This knight move is objectively weak, but it baits you into taking on e5."],
+["f3","e5","4. Nxe5",-1.0,"mistake","You grab the pawn, but now ...Qg5 attacks your knight and g2 at the same time. Best was 4. Nxd4 or simply castling."],
+["d8","g5","4... Qg5",-1.0,"best","The point of the trap. The queen hits e5 and g2 together."],
+["e5","f7","5. Nxf7",-6.5,"blunder","It forks queen and rook, so it looks great. But it ignores g2. After ...Qxg2 your rook is attacked and mate threats appear. 5. Bxf7+ kept the game close."],
+["g5","g2","5... Qxg2",-8,"",""],
+["h1","f1","6. Rf1",-9,"forced","The only way to save the rook, but the attack keeps coming."],
+["g2","e4","6... Qxe4+",-99,"",""],
+["c4","e2","7. Be2",-99,"forced","The only legal block. Sadly it pins your own bishop to your king."],
+["d4","f3","7... Nf3#",-99,"mate","Checkmate. The bishop on e2 is pinned, so it can't take the knight, and your king has no squares."]
+];
+const START=["rnbqkbnr","pppppppp","........","........","........","........","PPPPPPPP","RNBQKBNR"];
+const G={k:"\u265A",q:"\u265B",r:"\u265C",b:"\u265D",n:"\u265E",p:"\u265F"};
+const T={dubious:["var(--warn-bg)","var(--warn)","Dubious"],mistake:["var(--warn-bg)","var(--warn)","Mistake"],blunder:["var(--bad-bg)","var(--bad)","Blunder"],best:["var(--good-bg)","var(--good)","Best"],forced:["var(--card)","var(--muted)","Forced"],mate:["var(--bad-bg)","var(--bad)","Checkmate"]};
+function rc(s){return[8-+s[1],s.charCodeAt(0)-97]}
+function pos(n){const b=START.map(r=>r.split(""));for(let i=0;i<n;i++){const[a,c]=rc(M[i][0]),[d,e]=rc(M[i][1]);b[d][e]=b[a][c];b[a][c]="."}return b}
+let ply=0;
+function evText(e){return e<=-99?(ply>=14?"0-1":"-M"+Math.max(1,Math.round((14-ply)/2))):(e>0?"+":"")+e.toFixed(1)}
+function draw(){const b=pos(ply),el=document.getElementById("board");el.innerHTML="";const lm=ply?[rc(M[ply-1][0]),rc(M[ply-1][1])]:[];
+for(let r=0;r<8;r++)for(let c=0;c<8;c++){const d=document.createElement("div");d.className="sq";const light=(r+c)%2==0;let bg=light?"#FAEEDA":"#BA7517";if(lm.some(x=>x[0]==r&&x[1]==c))bg=light?"#FAC775":"#EF9F27";d.style.background=bg;const p=b[r][c];if(p!="."){d.textContent=G[p.toLowerCase()];d.classList.add(p==p.toUpperCase()?"wp":"bp")}el.appendChild(d)}
+const m=ply?M[ply-1]:null,e=m?m[3]:0.3;document.getElementById("movename").textContent=m?m[2]:"Start";
+const t=document.getElementById("tag");if(m&&m[4]){const s=T[m[4]];t.style.display="";t.style.background=s[0];t.style.color=s[1];t.textContent=s[2]}else t.style.display="none";
+document.getElementById("ev").textContent=evText(e);
+document.getElementById("comment").textContent=m?(m[5]||"Opponent's move. Press next to continue."):"Step through the game, or click a key moment below to jump straight to it.";
+document.getElementById("bar").style.height=Math.round(50+Math.max(-10,Math.min(10,e))*5)+"%";
+document.getElementById("plyc").textContent="Move "+ply+" of "+M.length;
+el.setAttribute("aria-label","Board after "+(m?m[2]:"start")+", evaluation "+evText(e));
+graph()}
+function X(i){return 20+i*(640/14)}function Y(e){return 50-Math.max(-10,Math.min(10,e))*4}
+function graph(){const g=document.getElementById("graph");const pts=[[0,0.3]].concat(M.map((m,i)=>[i+1,m[3]]));const area="M"+X(0)+",50 "+pts.map(p=>"L"+X(p[0])+","+Y(p[1])).join(" ")+" L"+X(14)+",50 Z";
+let s='<line x1="20" y1="50" x2="660" y2="50" stroke="var(--strong)" stroke-width="1"/><path d="'+area+'" fill="var(--area)"/><polyline fill="none" stroke="var(--graph)" stroke-width="2" points="'+pts.map(p=>X(p[0])+","+Y(p[1])).join(" ")+'"/>';
+s+='<line x1="'+X(ply)+'" y1="6" x2="'+X(ply)+'" y2="94" stroke="#378ADD" stroke-width="1.5"/>';
+M.forEach((m,i)=>{if(["mistake","blunder","mate"].includes(m[4])){const col=m[4]=="mistake"?"#EF9F27":"#E24B4A";s+='<g tabindex="0" role="button" aria-label="Jump to '+m[2]+'" data-p="'+(i+1)+'" style="cursor:pointer"><circle cx="'+X(i+1)+'" cy="'+Y(m[3])+'" r="6" fill="'+col+'"/></g>'}});
+s+='<text x="22" y="16" font-size="12" fill="var(--muted)">White better</text><text x="22" y="94" font-size="12" fill="var(--muted)">Black better</text>';g.innerHTML=s;
+g.querySelectorAll("g[data-p]").forEach(n=>{const go=()=>{ply=+n.dataset.p;draw()};n.onclick=go;n.onkeydown=ev=>{if(ev.key=="Enter"||ev.key==" "){ev.preventDefault();go()}}})}
+const km=document.getElementById("kms");M.forEach((m,i)=>{if(!["dubious","mistake","blunder","mate"].includes(m[4]))return;const s=T[m[4]];const d=document.createElement("div");d.className="km";d.tabIndex=0;d.setAttribute("role","button");
+d.innerHTML='<span class="badge" style="background:'+s[0]+';color:'+s[1]+'">'+s[2]+'</span><span class="mono">'+m[2]+'</span><span style="color:var(--muted);margin-left:auto">'+(i%2==0?"You":"Opponent")+'</span>';
+const go=()=>{ply=i+1;draw()};d.onclick=go;d.onkeydown=ev=>{if(ev.key=="Enter"||ev.key==" "){ev.preventDefault();go()}};km.appendChild(d)});
+document.getElementById("first").onclick=()=>{ply=0;draw()};document.getElementById("prev").onclick=()=>{if(ply>0)ply--;draw()};
+document.getElementById("next").onclick=()=>{if(ply<M.length)ply++;draw()};document.getElementById("last").onclick=()=>{ply=M.length;draw()};
+document.addEventListener("keydown",e=>{if(e.key=="ArrowRight"&&ply<M.length){ply++;draw()}if(e.key=="ArrowLeft"&&ply>0){ply--;draw()}});
+draw();
+</script>
+</body>
+</html>

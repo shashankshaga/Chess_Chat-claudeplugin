@@ -5,150 +5,111 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game review</title>
 <style>
-  :root {
-    color-scheme: dark;
-    --bg: #1b1c1e;
-    --card: #26282b;
-    --hover: #303236;
-    --line: #37393d;
-    --text: #ececee;
-    --muted: #a0a3a9;
-    --accent: #6ea3f0;
-    --theirs: #d8a657;
-  }
+  :root { color-scheme: dark; --bg: #10131b; --button: #2a3040; --hover: #38415a; --muted: #aeb7c9; }
   * { box-sizing: border-box; min-width: 0; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
-  main { max-width: 540px; margin: auto; padding: 16px; display: grid; gap: 14px; }
-  .row { display: flex; align-items: center; gap: 8px; }
-  .muted { color: var(--muted); font-size: 13px; }
+  body { margin: 0; background: var(--bg); color: #fff; font: 14px/1.5 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 560px; margin: auto; padding: 16px; }
+  /* In the side panel, keep the board small enough that every button stays on screen. */
+  .fullscreen main { max-width: min(640px, max(320px, 100vh - 270px)); }
 
-  /* Coach */
-  #coach { width: 64px; height: 64px; flex: none; border-radius: 50%; }
-  #words { flex: 1; min-height: 66px; }
-  #headline { font-weight: 600; font-size: 16px; }
-  #speech { margin: 2px 0 0; color: #c9cbd0; }
-  .icon { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 50%; color: #17181a; font-size: 11px; font-weight: 700; line-height: 1; }
-  .mood { display: none; }
-  [data-mood="calm"] .calm, [data-mood="happy"] .happy, [data-mood="worried"] .worried { display: block; }
-
-  /* Summary */
-  .score { flex: 1; }
-  .score b { display: block; font-size: 32px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-  .score:last-child { text-align: right; }
-  table { width: 100%; border-collapse: collapse; }
-  tr { border-top: 1px solid var(--line); }
-  td { padding: 7px 0; }
-  td:first-child, td:last-child { width: 20%; font-weight: 600; font-variant-numeric: tabular-nums; }
-  td:last-child { text-align: right; }
-  td:nth-child(2) { color: #c9cbd0; }
-  td .icon { margin-right: 10px; vertical-align: middle; }
-  .none { color: #6f7278; }
+  header { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
+  #players { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #accuracy { flex: none; color: var(--muted); font-weight: 400; }
 
   /* Board */
-  #boardrow { display: grid; grid-template-columns: 30px 1fr; gap: 8px; width: 100%; margin: auto; }
-  .fullscreen #boardrow { width: min(100%, max(290px, 100vh - 350px)); }
-  #bar { position: relative; border-radius: 4px; overflow: hidden; background: #0f1011; }
-  #bar div { position: absolute; left: 0; right: 0; bottom: 0; background: #ececee; transition: height 0.3s; }
-  #bar span { position: absolute; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  #bar.flipped div { top: 0; bottom: auto; }
-  #board { position: relative; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); aspect-ratio: 1; border-radius: 4px; overflow: hidden; container-type: inline-size; user-select: none; }
+  #boardrow { display: grid; grid-template-columns: 8px 1fr; gap: 8px; }
+  #bar { display: flex; align-items: end; border-radius: 4px; overflow: hidden; background: #3d4557; }
+  #bar.flipped { align-items: start; }
+  #bar i { width: 100%; background: #fff; transition: height 0.25s; }
+  #board { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; user-select: none; }
   #board.editing { cursor: pointer; touch-action: none; }
-  .square { position: relative; display: grid; place-items: center; min-height: 0; font: 10cqw/1 "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif; background: #c3c7cd; }
-  .dark { background: #747b86; }
-  .moved { background: #a9bfdf; }
-  .dark.moved { background: #6d8ab5; }
-  .selected, .dark.selected { background: #6ea3f0; }
-  .target::after { content: ""; position: absolute; width: 26%; height: 26%; border-radius: 50%; background: rgba(15, 16, 17, 0.45); }
-  .white { color: #fbfbfc; -webkit-text-stroke: 0.8px #26282b; }
-  .black { color: #1b1c1e; }
-  #badge { position: absolute; z-index: 2; width: 22px; height: 22px; transform: translate(-60%, -30%); box-shadow: 0 0 0 2px var(--bg); }
-  #ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  #graph { display: block; width: 100%; height: 48px; border-radius: 4px; background: var(--card); cursor: pointer; }
+
+  /* The move, its label and the better move */
+  #status { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 26px; margin: 12px 0 8px; }
+  #headline { margin-right: 6px; font-size: 16px; font-weight: 600; }
+  #tag { display: inline-block; margin-right: 6px; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .blunder { background: #c0322b; }
+  .mistake { background: #a65310; }
+  .great { background: #2f7a48; }
+  #score { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #better { flex: none; color: #c3cad8; }
+  #speech { margin: -4px 0 10px; color: #c3cad8; }
+
+  /* Graph: a slider on top of the picture */
+  #graphbox { position: relative; height: 44px; border-radius: 8px; overflow: hidden; background: var(--button); }
+  #graphbox:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+  #graph { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #scrub { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; appearance: none; cursor: ew-resize; outline: none; }
+  #scrub::-webkit-slider-runnable-track { height: 44px; }
+  #scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 44px; background: #3f8cff; box-shadow: 0 0 0 1px var(--bg); }
+  #scrub::-moz-range-thumb { width: 4px; height: 44px; border: 0; border-radius: 0; background: #3f8cff; }
 
   /* Buttons */
-  button, input { font: inherit; color: var(--text); background: var(--card); border: 0; border-radius: 6px; min-height: 40px; padding: 0 12px; }
-  button { cursor: pointer; font-weight: 600; }
-  button:hover { background: var(--hover); }
-  button:disabled { color: #6f7278; background: var(--card); cursor: default; }
-  button[aria-pressed="true"] { color: #17181a; background: var(--accent); }
-  .primary { color: #17181a; background: #ececee; }
-  .primary:hover { background: #ffffff; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  input { width: 100%; border: 1px solid var(--line); background: transparent; }
-  input::placeholder { color: var(--muted); }
-  .grow, .tools button { flex: 1; }
-  .tools button { padding: 0 6px; }
-  #back, #next { min-width: 48px; font-size: 20px; }
-  @media (max-width: 420px) {
-    .tools button { font-size: 13px; }
+  .controls { display: flex; gap: 8px; margin-top: 10px; }
+  button { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--button); color: inherit; font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--hover); }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #5a9bff; }
+  button.main { flex: 1; background: #2461e8; }
+  button.main:hover:not(:disabled) { background: #3a73f0; }
+  .even button { flex: 1; padding: 0 6px; }
+  button svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #question { width: 100%; height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--button); color: inherit; font: inherit; }
+  #question::placeholder { color: var(--muted); }
+  #expand { width: 100%; margin-top: 10px; }
+  @media (max-width: 380px) {
+    main { padding: 12px; }
     #nav { flex-wrap: wrap; }
-    #key { order: -1; flex-basis: 100%; }
-    #back, #next, #home { flex: 1; }
+    #nav button { flex: 1; }
+    #nav #key { order: -1; flex-basis: 100%; }
+    .even button { font-size: 13px; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
+<!-- Chess pieces: Copyright (c) Colin M.L. Burnett (Cburnett), BSD license. See licenses.txt in this folder. -->
+<svg id="pieces" width="0" height="0" style="position: absolute" aria-hidden="true">
+<defs>
+    <g id="bb" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zm6-4c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z" fill="#000" stroke-linecap="butt"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#fff" stroke-linejoin="miter"/></g>
+    <g id="bk" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#000" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#000"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g>
+    <g id="bn" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#000000; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#000000; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#ececec; stroke:#ececec;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#ececec; stroke:#ececec;"/><path d="M 24.55,10.4 L 24.1,11.85 L 24.6,12 C 27.75,13 30.25,14.49 32.5,18.75 C 34.75,23.01 35.75,29.06 35.25,39 L 35.2,39.5 L 37.45,39.5 L 37.5,39 C 38,28.94 36.62,22.15 34.25,17.66 C 31.88,13.17 28.46,11.02 25.06,10.5 L 24.55,10.4 z " style="fill:#ececec; stroke:none;"/></g>
+    <g id="bp"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g>
+    <g id="bq" fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#000" stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#fff"/></g>
+    <g id="br" fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#fff" stroke-width="1" stroke-linejoin="miter"/></g>
+    <g id="wb" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g>
+    <g id="wk" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g>
+    <g id="wn" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#ffffff; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#ffffff; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#000000; stroke:#000000;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#000000; stroke:#000000;"/></g>
+    <g id="wp"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g>
+    <g id="wq" fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g>
+    <g id="wr" fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g>
+</defs>
+</svg>
 <main>
-  <div class="row" style="gap: 14px">
-    <svg id="coach" viewBox="0 0 120 120" role="img" aria-label="Your coach" data-mood="calm">
-      <rect width="120" height="120" fill="#434951"/>
-      <path d="M8 124c1-19 13-27 34-31h36c21 4 33 12 34 31z" fill="#17191c"/>
-      <path d="M42 93l18 31 18-31-8-4H50z" fill="#d9dbde"/>
-      <path d="M42 92l-9 5 5 12 18 15h4zM78 92l9 5-5 12-18 15h-4z" fill="#292d32"/>
-      <path d="M49 74h22v17q-11 10-22 0z" fill="#b5795a"/>
-      <path d="M48 88q12 9 24 0l2 9q-14 9-28 0z" fill="#c3c6ca"/>
-      <path d="M36 54q-5-1-4 6t6 7zM84 54q5-1 4 6t-6 7z" fill="#c08463"/>
-      <path d="M37 42q0-17 23-17t23 17l-1 25q-1 10-11 17-6 4-11 4t-11-4q-10-7-11-17z" fill="#cf9470"/>
-      <path d="M37.500 60q3 9 9 11 6-4 13.500-4t13.500 4q6-2 9-11l-.5 8q-1 10-11 17-6 4-11 4t-11-4q-10-7-11-17z" fill="#2b2220"/>
-      <path d="M52 73q8-3.500 16 0-2 6-8 6t-8-6z" fill="#cf9470"/>
-      <path d="M36 54q-4-19 5-28 8-10 25-10 15 0 19 10 4 11-1 28l-3-1q1-10-3-16-12 2-27-4-9 5-11 20z" fill="#2b2220"/>
-      <path d="M46 27q12-9 32-5-14-1-22 7z" fill="#4a3b36"/>
-      <g fill="#1d1715"><ellipse cx="50" cy="54" rx="2.700" ry="3"/><ellipse cx="70" cy="54" rx="2.700" ry="3"/></g>
-      <path d="M60 54l-2.500 9h5" fill="none" stroke="#a96d4d" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
-      <g fill="none" stroke="#2b2220" stroke-width="2.800" stroke-linecap="round">
-        <path class="mood calm" d="M44 47q6-2.500 11 0M65 47q5-2.500 11 0"/>
-        <path class="mood happy" d="M44 46q6-4 11-1M65 45q5-3 11 1"/>
-        <path class="mood worried" d="M44 48.500l11-2.500M65 46l11 2.500"/>
-      </g>
-      <g fill="none" stroke="#7d3f35" stroke-width="2.200" stroke-linecap="round">
-        <path class="mood calm" d="M54.500 74.500q5.500 1.800 11 0"/>
-        <path class="mood happy" d="M53.500 73.500q6.500 5 13 0"/>
-        <path class="mood worried" d="M55 75.500q5-2 10 0"/>
-      </g>
-    </svg>
-    <div id="words" aria-live="polite">
-      <div class="row"><span id="labelicon" class="icon" hidden></span><span id="headline">Analyzing your game</span></div>
-      <p id="speech">Stockfish is checking every move. This takes a few seconds.</p>
-    </div>
+  <header id="top" hidden><span id="players"></span><span id="accuracy"></span></header>
+  <div id="boardrow" hidden><div id="bar" role="img"><i></i></div><svg id="board" viewBox="0 0 8 8" role="img"></svg></div>
+
+  <div aria-live="polite">
+    <div id="status"><div><span id="headline">Analyzing your game</span><span id="tag" hidden></span><span id="score"></span></div><span id="better"></span></div>
+    <p id="speech">Stockfish is checking every move. This takes a few seconds.</p>
   </div>
 
-  <section id="summary" hidden style="display: grid; gap: 12px">
-    <div class="row" style="align-items: end"><div class="score"><span class="muted">You</span><b id="mine"></b></div><div class="score"><span id="theirname" class="muted"></span><b id="theirs"></b></div></div>
-    <table><tbody id="counts"></tbody></table>
-    <span id="opening" class="muted"></span>
-    <button id="start" class="primary">Start review</button>
+  <section id="review" hidden>
+    <div id="graphbox"><svg id="graph" preserveAspectRatio="none" aria-hidden="true"></svg><input id="scrub" type="range" min="0" value="0" aria-label="Move in the game"></div>
+    <div id="nav" class="controls">
+      <button id="back" aria-label="Previous move"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
+      <button id="next" aria-label="Next move"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+      <button id="best" aria-pressed="true">Show best</button>
+      <button id="key" class="main">Next key moment</button>
+    </div>
+    <div class="controls even"><button id="try">Try a move</button><button id="draw">Draw a plan</button><button id="ask">Ask Claude</button></div>
   </section>
 
-  <section id="review" hidden style="display: grid; gap: 10px">
-    <div id="boardrow"><div id="bar"><div></div><span></span></div><div id="board"></div></div>
-    <svg id="graph" preserveAspectRatio="none" role="img" aria-label="Who was winning during the game. White at the bottom means White is ahead."></svg>
-
-    <div id="reviewtools" class="row tools">
-      <button id="best" aria-pressed="false">Best move</button><button id="try">Try a move</button><button id="draw">Draw a plan</button><button id="ask">Ask Claude</button>
-    </div>
-    <div id="nav" class="row">
-      <button id="back" aria-label="Previous move">&lsaquo;</button><button id="next" aria-label="Next move">&rsaquo;</button>
-      <button id="key" class="primary grow">Next key moment</button><button id="home">Summary</button>
-    </div>
-
-    <div id="edittools" hidden style="display: grid; gap: 10px">
-      <input id="question" maxlength="400" aria-label="Your question" placeholder="Add a question (optional)">
-      <div class="row">
-        <button id="undo">Undo</button><button id="cancel">Back to review</button><button id="send" class="primary grow">Ask Claude</button>
-      </div>
-    </div>
+  <section id="edit" hidden>
+    <input id="question" maxlength="400" aria-label="Your question" placeholder="Add a question (optional)">
+    <div class="controls"><button id="undo">Undo</button><button id="cancel">Back to review</button><button id="send" class="main">Ask Claude</button></div>
   </section>
   <button id="expand" hidden>Open on the side</button>
 </main>
@@ -156,24 +117,16 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-  const PIECES = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
-  const LABELS = {
-    great: ["Great move", "!", "#6ea3f0"],
-    best: ["Best move", "★", "#6fbf8b"],
-    excellent: ["Excellent", "✓", "#9ac7a8"],
-    good: ["Good", "✓", "#a0a3a9"],
-    inaccuracy: ["Inaccuracy", "?!", "#dcc06a"],
-    mistake: ["Mistake", "?", "#e39a5c"],
-    blunder: ["Blunder", "??", "#e8706a"],
-  };
+  const LABELS = { great: "Great move", best: "Best move", excellent: "Excellent", good: "Good", inaccuracy: "Inaccuracy", mistake: "Mistake", blunder: "Blunder" };
+  const TAGS = ["great", "mistake", "blunder"];  // the labels shown next to a move
 
   let game = null;       // facts about the game
   let moves = [];        // every move, from the server
   let me = "white";
   let current = 0;       // how many moves have been played on the board
-  let mode = "summary";  // summary, review, try or draw
-  let showBest = false;
-  let tried = null;      // { fen, states, line, illegal } while trying moves or drawing a plan
+  let mode = "review";   // review, try or draw
+  let showBest = true;   // draw Stockfish's move as a green arrow
+  let tried = null;      // { fen, states, line, illegal, back } while trying moves or drawing a plan
   let selected = null;   // the square the player picked up
   let aim = null;        // the square under the pointer while drawing
 
@@ -266,7 +219,7 @@
     });
   }
 
-  // ---------- What the coach says ----------
+  // ---------- Words under the board ----------
   function labelOf(move) {
     if (move.tag === "best") return "great";
     if (move.tag) return move.tag;
@@ -274,245 +227,191 @@
     return move.loss < 2 ? "excellent" : move.loss < 5 ? "good" : "inaccuracy";
   }
 
-  function describe(move) {
-    const label = labelOf(move), mine = move.color === me, reply = move.reply_line.split(" ")[1];
-    if (move.move.endsWith("#")) return [mine ? "happy" : "worried", mine ? "Checkmate! Well played." : "That's checkmate. Let's look at how it got here."];
-    if (label === "blunder" || label === "mistake") {
-      if (!mine) return ["happy", `Your opponent slipped here.${reply ? ` Your best answer is ${reply}.` : ""}`];
-      return ["worried", `${label === "blunder" ? "This one hurts." : "Not the best."} ${move.best_move} was stronger.${reply ? ` Now ${reply} is a problem for you.` : ""}`];
-    }
-    if (label === "inaccuracy") return ["calm", `${mine ? "Playable, but" : "A little loose."} ${move.best_move} was ${mine ? "a bit better" : "better for them"}.`];
-    if (label === "great") return [mine ? "happy" : "worried", mine ? "Great find! Every other move was much worse." : "A strong move. It was the only good one they had."];
-    if (label === "best") return [mine ? "happy" : "calm", mine ? "That's exactly what Stockfish would play." : "Your opponent found the best move."];
-    return ["calm", mine ? "A solid move. Your plan is on track." : "A reasonable move from your opponent."];
-  }
+  const isBest = (move) => ["great", "best"].includes(labelOf(move));
 
-  function say(mood, headline, text, label) {
+  function say(headline, text = "") {
     $("headline").textContent = headline;
     $("speech").textContent = text;
-    $("labelicon").hidden = !label;
-    if (label) paintIcon($("labelicon"), label);
-    $("coach").dataset.mood = mood;
+    $("speech").hidden = !text;
+    $("tag").hidden = true;
+    $("score").textContent = $("better").textContent = "";
   }
 
-  function paintIcon(element, label) {
-    element.textContent = LABELS[label][1];
-    element.style.background = LABELS[label][2];
+  function sayMove(move) {
+    say(move ? move.move : "Start");
+    $("score").textContent = shortEval(move ? move.eval_after : moves[0].eval_before, move);
+    if (!move) return;
+    const label = labelOf(move);
+    $("tag").hidden = !TAGS.includes(label);
+    $("tag").className = label;
+    $("tag").textContent = LABELS[label];
+    if (move.move.endsWith("#")) $("better").textContent = "Checkmate";
+    else if (label === "best") $("better").textContent = "Best move";
+    else if (label !== "great") $("better").textContent = `${["excellent", "good"].includes(label) ? "Best" : "Better"} was ${move.best_move}`;
   }
 
-  // "+1.50" becomes "+1.5", "#-3" becomes "M3", and a finished game shows the result.
+  // "+1.50" becomes "+1.5", "#-3" becomes "-M3", and a finished game shows the result.
   function shortEval(value, move) {
-    if (value.startsWith("#")) return move && move.move.endsWith("#") ? (move.color === "white" ? "1-0" : "0-1") : "M" + value.replace(/\D/g, "");
+    if (value.startsWith("#")) return move && move.move.endsWith("#") ? (move.color === "white" ? "1-0" : "0-1") : (value[1] === "-" ? "-" : "") + "M" + value.replace(/\D/g, "");
     const number = Number(value);
     if (Math.abs(number) < 0.05) return "0.0";
     return (number > 0 ? "+" : "") + number.toFixed(Math.abs(number) >= 10 ? 0 : 1);
   }
 
-  function drawBar() {
-    const move = moves[(showBest ? current - 1 : current) - 1], share = move ? move.white_win : 50;
-    const value = move ? move.eval_after : moves.length ? moves[0].eval_before : "+0.00";
-    const whiteAhead = value[0] === "#" ? (move && move.move.endsWith("#") ? move.color === "white" : value[1] !== "-") : Number(value) >= 0;
-    const [fill, label] = $("bar").children, atBottom = whiteAhead !== flipped();
-    fill.style.height = share + "%";
-    label.textContent = shortEval(value, move);
-    label.style.color = whiteAhead ? "#17181a" : "#ececee";
-    label.style.top = atBottom ? "auto" : "4px";
-    label.style.bottom = atBottom ? "4px" : "auto";
-    $("bar").classList.toggle("flipped", flipped());
-    $("bar").setAttribute("role", "img");
-    $("bar").setAttribute("aria-label", "Evaluation " + label.textContent);
-  }
-
   // ---------- Drawing the screen ----------
   const fenAt = (number) => (number ? moves[number - 1].fen : START);
-  const shownFen = () => (mode === "try" || mode === "draw" ? tried.fen : fenAt(showBest ? current - 1 : current));
   const flipped = () => me === "black";
   const center = (i) => {
     const x = (i % 8) + 0.5, y = Math.floor(i / 8) + 0.5;
     return flipped() ? [8 - x, 8 - y] : [x, y];
   };
 
-  function render() {
-    $("summary").hidden = mode !== "summary" || !game;
-    $("review").hidden = mode === "summary";
-    if (mode === "summary") return;
-
-    const editing = mode === "try" || mode === "draw";
-    const move = moves[current - 1];
-    const state = mode === "try" ? tried.states.at(-1) : readFen(shownFen());
-    const last = mode === "try" ? tried.line.at(-1) : mode === "review" && !showBest && move ? move.from + move.to : null;
-    const targets = editing && selected !== null ? legalTargets(mode === "draw" ? tried.states.at(-1) : state, selected) : [];
-
-    const squares = state.cells.map((piece, i) => {
-      const square = document.createElement("div");
-      square.className = "square";
-      if ((Math.floor(i / 8) + i) % 2) square.classList.add("dark");
-      if (last && (nameOf(i) === last.slice(0, 2) || nameOf(i) === last.slice(2, 4))) square.classList.add("moved");
-      if (i === selected) square.classList.add("selected");
-      if (targets.includes(i)) square.classList.add("target");
-      if (piece !== ".") {
-        square.classList.add(isWhite(piece) ? "white" : "black");
-        square.textContent = PIECES[piece.toLowerCase()] + "\uFE0E";
-      }
-      return square;
-    });
-    if (flipped()) squares.reverse();
-
-    const ink = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    ink.id = "ink";
-    ink.setAttribute("viewBox", "0 0 8 8");
-    const shown = mode === "draw" ? planArrows() : showBest ? [{ from: indexOf(move.best_from), to: indexOf(move.best_to), color: "#6ea3f0" }] : [];
-    if (mode === "draw" && selected !== null && targets.includes(aim)) shown.push({ from: selected, to: aim, color: "#ececee" });
-    for (const arrow of shown) drawArrow(ink, arrow);
-    for (const arrow of shown) if (arrow.number) drawNumber(ink, arrow);
-    $("board").replaceChildren(...squares, ink);
-    $("board").classList.toggle("editing", editing);
-
-    if (mode === "review" && move && !showBest) {
-      const badge = document.createElement("span"), [x, y] = center(indexOf(move.to));
-      badge.id = "badge";
-      badge.className = "icon";
-      badge.style.left = (x + 0.5) * 12.5 + "%";
-      badge.style.top = (y - 0.5) * 12.5 + "%";
-      if (x > 7) badge.style.transform = "translate(-100%, 0)";
-      else if (y < 1) badge.style.transform = "translate(-60%, 0)";
-      paintIcon(badge, labelOf(move));
-      $("board").append(badge);
-    }
-
-    drawBar();
-    $("bar").style.visibility = mode === "try" ? "hidden" : "";
-    $("graph").style.display = editing ? "none" : "block";
-    $("reviewtools").hidden = $("nav").hidden = editing;
-    $("edittools").hidden = !editing;
-    $("back").disabled = current === 0;
-    $("next").disabled = current === moves.length;
-    $("key").disabled = !moves.slice(current).some((m) => m.tag);
-    $("best").disabled = $("ask").disabled = !move;
-    $("best").setAttribute("aria-pressed", showBest);
-    $("undo").disabled = !editing || (!tried.line.length && !tried.illegal);
-    $("send").disabled = $("undo").disabled;
-    if (!editing) drawGraph();
-  }
-
-  // Each drawn move becomes a numbered arrow: blue for the player, amber for the opponent.
-  function planArrows() {
-    return tried.line.map((text, i) => {
-      const from = indexOf(text), to = indexOf(text.slice(2)), white = isWhite(tried.states[i].cells[from]);
-      return { from, to, number: i + 1, color: white === (me === "white") ? "#6ea3f0" : "#d8a657" };
-    });
-  }
-
-  function addShape(svg, tag, attributes, text) {
+  function addShape(parent, tag, attributes, text) {
     const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
     if (text) element.textContent = text;
-    svg.append(element);
+    parent.append(element);
+    return element;
   }
 
-  const asPoints = (points) => points.map((p) => p.join(",")).join(" ");
+  function render(slide = false) {
+    const editing = mode !== "review", move = moves[current - 1];
+    $("top").hidden = $("boardrow").hidden = !game;
+    $("review").hidden = !game || editing;
+    $("edit").hidden = !editing;
+    if (!game) return;
 
-  function drawArrow(svg, arrow) {
-    const { line, head } = arrowShape(arrow);
-    addShape(svg, "polyline", { points: asPoints(line), fill: "none", stroke: arrow.color, "stroke-width": 0.13, "stroke-linecap": "round" });
-    addShape(svg, "polygon", { points: asPoints(head), fill: arrow.color });
+    const state = mode === "try" ? tried.states.at(-1) : readFen(mode === "draw" ? tried.fen : fenAt(current));
+    const last = mode === "try" ? tried.line.at(-1) : mode === "review" && move ? move.from + move.to : null;
+    const targets = editing && selected !== null ? legalTargets(tried.states.at(-1), selected) : [];
+    const board = $("board");
+    board.replaceChildren();
+    board.classList.toggle("editing", editing);
+    board.setAttribute("aria-label", move ? `Position after ${move.move}` : "Starting position");
+
+    state.cells.forEach((piece, i) => {
+      const [x, y] = center(i), name = nameOf(i), dark = (Math.floor(i / 8) + i) % 2;
+      const played = last && (name === last.slice(0, 2) || name === last.slice(2, 4));
+      addShape(board, "rect", { x: x - 0.5, y: y - 0.5, width: 1.004, height: 1.004, fill: played ? "#f4d56f" : dark ? "#7795cb" : "#e9eef8" });
+    });
+    state.cells.forEach((piece, i) => {
+      if (piece === ".") return;
+      const [x, y] = center(i), holder = addShape(board, "g", { class: "piece" });
+      addShape(holder, "use", { href: `#${isWhite(piece) ? "w" : "b"}${piece.toLowerCase()}`, transform: `translate(${x - 0.5} ${y - 0.5}) scale(${1 / 45})` });
+      if (slide && move && nameOf(i) === move.to && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const [fromX, fromY] = center(indexOf(move.from));
+        holder.animate([{ transform: `translate(${fromX - x}px, ${fromY - y}px)` }, { transform: "none" }], { duration: 200, easing: "ease-out" });
+      }
+    });
+
+    if (selected !== null) {
+      const [x, y] = center(selected);
+      addShape(board, "rect", { x: x - 0.455, y: y - 0.455, width: 0.91, height: 0.91, fill: "none", stroke: "#1c38ea", "stroke-width": 0.09 });
+    }
+    for (const i of targets) addShape(board, "circle", { class: "target", cx: center(i)[0], cy: center(i)[1], r: 0.155, fill: "#1c38ea", opacity: 0.6 });
+
+    const arrows = mode === "draw" ? planArrows() : [];
+    if (mode === "review" && showBest && move && !isBest(move)) arrows.push({ from: indexOf(move.best_from), to: indexOf(move.best_to), color: "#1f8a4c" });
+    if (mode === "draw" && targets.includes(aim)) arrows.push({ from: selected, to: aim, color: "#10131b" });
+    for (const arrow of arrows) drawArrow(board, arrow);
+    for (const arrow of arrows) if (arrow.number) drawNumber(board, arrow);
+
+    // White's share of the bar sits on White's side of the board.
+    $("bar").firstChild.style.height = (move ? move.white_win : 50) + "%";
+    $("bar").classList.toggle("flipped", flipped());
+    $("bar").setAttribute("aria-label", "Evaluation " + shortEval(move ? move.eval_after : moves[0].eval_before, move));
+    $("bar").style.visibility = editing ? "hidden" : "";
+
+    $("back").disabled = current === 0;
+    $("next").disabled = current === moves.length;
+    $("key").disabled = !moves.some((m) => m.tag);
+    $("ask").disabled = !move;
+    $("best").setAttribute("aria-pressed", showBest);
+    $("undo").disabled = $("send").disabled = !editing || (!tried.line.length && !tried.illegal);
+    $("scrub").value = current;
+    $("scrub").setAttribute("aria-valuetext", move ? `${move.move}, ${LABELS[labelOf(move)].toLowerCase()}` : "Start");
+  }
+
+  // Each drawn move becomes a numbered arrow: blue for the player, orange for the opponent.
+  function planArrows() {
+    return tried.line.map((text, i) => {
+      const from = indexOf(text), to = indexOf(text.slice(2)), white = isWhite(tried.states[i].cells[from]);
+      return { from, to, number: i + 1, color: white === (me === "white") ? "#1c56ea" : "#c2590c" };
+    });
+  }
+
+  function drawArrow(svg, { from, to, color }) {
+    const [x1, y1] = center(from), [x2, y2] = center(to), length = Math.hypot(x2 - x1, y2 - y1);
+    const turn = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+    addShape(svg, "path", {
+      class: "arrow", fill: color, opacity: 0.88, transform: `translate(${x1} ${y1}) rotate(${turn})`,
+      d: `M.22-.09H${length - 0.4}V-.27L${length} 0 ${length - 0.4} .27V.09H.22z`,
+    });
   }
 
   // The number sits near the start of the arrow. Arrows that start on the same square get spread out.
-  function numberSpot(arrow) {
-    const [x1, y1] = center(arrow.from), [x2, y2] = center(arrow.to), length = Math.hypot(x2 - x1, y2 - y1);
-    const part = Math.min(0.5, 0.62 / length);
-    return [x1 + (x2 - x1) * part, y1 + (y2 - y1) * part];
-  }
-
   function drawNumber(svg, arrow) {
-    const [x, y] = numberSpot(arrow);
-    addShape(svg, "circle", { cx: x, cy: y, r: 0.2, fill: "#1b1c1e", stroke: arrow.color, "stroke-width": 0.05 });
+    const [x1, y1] = center(arrow.from), [x2, y2] = center(arrow.to);
+    const part = Math.min(0.5, 0.62 / Math.hypot(x2 - x1, y2 - y1)), x = x1 + (x2 - x1) * part, y = y1 + (y2 - y1) * part;
+    addShape(svg, "circle", { cx: x, cy: y, r: 0.21, fill: "#10131b", stroke: arrow.color, "stroke-width": 0.06 });
     addShape(svg, "text", { x, y: y + 0.085, "text-anchor": "middle", "font-size": 0.24, "font-weight": 700, "font-family": "Segoe UI, system-ui, sans-serif", fill: "#ffffff" }, String(arrow.number));
   }
 
-  function arrowShape({ from, to }) {
-    const [x1, y1] = center(from), [x2, y2] = center(to), length = Math.hypot(x2 - x1, y2 - y1);
-    const ux = (x2 - x1) / length, uy = (y2 - y1) / length, bx = x2 - ux * 0.36, by = y2 - uy * 0.36;
-    return { line: [[x1, y1], [bx, by]], head: [[x2, y2], [bx - uy * 0.2, by + ux * 0.2], [bx + uy * 0.2, by - ux * 0.2]] };
-  }
-
   function drawGraph() {
-    const svg = $("graph"), total = moves.length || 1;
-    svg.setAttribute("viewBox", `0 0 ${total} 100`);
     const line = [50, ...moves.map((m) => m.white_win)].map((value, i) => `${i},${100 - value}`).join(" ");
-    const add = (tag, attributes) => {
-      const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
-      for (const [key, value] of Object.entries({ "vector-effect": "non-scaling-stroke", ...attributes })) element.setAttribute(key, value);
-      svg.append(element);
-    };
-    svg.replaceChildren();
-    add("polygon", { points: `0,100 ${line} ${total},100`, fill: "#6a6e75" });
-    add("line", { x1: 0, x2: total, y1: 50, y2: 50, stroke: "#45484d", "stroke-width": 1 });
-    moves.forEach((m, i) => {
-      if (m.tag) add("line", { x1: i + 1, x2: i + 1, y1: 100 - m.white_win, y2: 100 - m.white_win + 0.01, stroke: LABELS[labelOf(m)][2], "stroke-width": 6, "stroke-linecap": "round" });
-    });
-    add("line", { x1: current, x2: current, y1: 0, y2: 100, stroke: "#ececee", "stroke-width": 1.5 });
+    $("graph").setAttribute("viewBox", `0 0 ${moves.length} 100`);
+    $("graph").replaceChildren();
+    addShape($("graph"), "polygon", { points: `0,100 ${line} ${moves.length},100`, fill: "#dfe6f4" });
+    $("scrub").max = moves.length;
   }
 
   // ---------- Reviewing ----------
   function goTo(number) {
+    const next = Math.max(0, Math.min(number, moves.length)), slide = mode === "review" && next === current + 1;
     mode = "review";
-    showBest = false;
-    current = Math.max(0, Math.min(number, moves.length));
-    const move = moves[current - 1];
-    if (move) {
-      const [mood, text] = describe(move);
-      say(mood, `${move.move} ${LABELS[labelOf(move)][0].toLowerCase()}`, text, labelOf(move));
-    } else say("calm", "Here we go", "Step through the game, or jump straight to the key moments.");
-    render();
+    selected = aim = null;
+    current = next;
+    sayMove(moves[current - 1]);
+    render(slide);
   }
 
-  function showSummary() {
-    mode = "summary";
-    const result = game.my_result, draws = ["agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"];
-    const keys = moves.filter((m) => m.tag).length;
-    const opening = result === "win" ? "Nice win!" : draws.includes(result) ? "A hard-fought draw." : "Tough one, but there's a lot to learn here.";
-    say(result === "win" ? "happy" : "calm", `You vs ${game.opponent}`, `${opening} I found ${keys} key moment${keys === 1 ? "" : "s"}.`);
-    render();
+  // After the last key moment, start again from the first one.
+  function nextKey() {
+    const keys = moves.flatMap((m, i) => (m.tag ? [i + 1] : []));
+    goTo(keys.find((number) => number > current) ?? keys[0]);
   }
 
   function showGame(data) {
     game = data.game;
     moves = data.moves;
     me = game.my_color;
-    const other = me === "white" ? "black" : "white";
-    const percent = (value) => (value === null ? "–" : Math.round(value) + "%");
-    $("mine").textContent = percent(data[me + "_accuracy"]);
-    $("theirs").textContent = percent(data[other + "_accuracy"]);
-    $("theirname").textContent = game.opponent;
-    $("opening").textContent = data.opening.split("...")[0].replace(/ \d.*$/, "");
-    const count = (color, label) => moves.filter((m) => m.color === color && labelOf(m) === label).length;
-    $("counts").replaceChildren(...Object.keys(LABELS).map((label) => {
-      const row = document.createElement("tr"), cells = [0, 1, 2].map(() => row.insertCell());
-      const icon = document.createElement("span");
-      icon.className = "icon";
-      paintIcon(icon, label);
-      cells[0].textContent = count(me, label);
-      cells[1].append(icon, LABELS[label][0]);
-      cells[2].textContent = count(other, label);
-      for (const cell of [cells[0], cells[2]]) cell.classList.toggle("none", cell.textContent === "0");
-      return row;
-    }));
+    showBest = true;
+    const mine = data[me + "_accuracy"], theirs = data[(me === "white" ? "black" : "white") + "_accuracy"];
+    $("players").textContent = `You vs ${game.opponent}`;
+    $("accuracy").textContent = mine === null || theirs === null ? "" : `Accuracy ${mine.toFixed(1)}% vs ${theirs.toFixed(1)}%`;
+    drawGraph();
+    // Open on the player's biggest mistake.
+    const wrong = moves.filter((m) => m.color === me && ["blunder", "mistake"].includes(m.tag)).sort((a, b) => b.loss - a.loss);
     current = 0;
-    showSummary();
+    mode = "try";  // so the first position appears without sliding
+    goTo(moves.indexOf(wrong[0]) + 1);
   }
 
   // ---------- Trying moves and drawing ----------
-  function startTry() {
-    const move = moves[current - 1];
-    if (move && move.color === me) current -= 1;  // go back to before the player's own move
-    mode = "try";
-    showBest = false;
-    selected = null;
-    tried = { fen: fenAt(current), states: [readFen(fenAt(current))], line: [], illegal: null };
+  function startEdit(newMode) {
+    const back = current;
+    mode = newMode;
+    selected = aim = null;
+    tried = { fen: fenAt(current), states: [readFen(fenAt(current))], line: [], illegal: null, back };
     $("question").value = "";
-    say("happy", "Show me your idea", `Play the moves you had in mind, for both sides. ${tried.states[0].whiteToMove ? "White" : "Black"} moves first.`);
+  }
+
+  function startTry() {
+    const back = current, move = moves[current - 1];
+    if (move && move.color === me) current -= 1;  // go back to before the player's own move
+    startEdit("try");
+    tried.back = back;
+    say("Try a move", `Play the moves you had in mind, for both sides. ${tried.states[0].whiteToMove ? "White" : "Black"} moves first.`);
     render();
   }
 
@@ -523,11 +422,10 @@
       tried.states.push(play(state, from, to));
       tried.line.push(text);
       tried.illegal = null;
-      say("calm", "Got it", `Your idea so far: ${tried.line.map(pretty).join(", ")}. Keep going, or ask Claude about it.`);
-      if (tried.line.length === 10) say("calm", "That's plenty", "I can check up to 10 moves. Ask Claude about this line.");
+      say("Your idea", `${tried.line.map(pretty).join(", ")}. ${tried.line.length === 10 ? "That's the longest line Claude can check." : "Keep going, or ask Claude about it."}`);
     } else {
       tried.illegal = text;
-      say("worried", "That move isn't allowed", `You can't play ${pretty(text)} here. Want to know why? Ask Claude.`);
+      say("That move isn't allowed", `You can't play ${pretty(text)} here. Ask Claude to find out why.`);
     }
     render();
   }
@@ -535,11 +433,8 @@
   const pretty = (text) => text.slice(0, 2) + " to " + text.slice(2);
 
   function startDraw() {
-    mode = "draw";
-    selected = aim = null;
-    tried = { fen: fenAt(current), states: [readFen(fenAt(current))], line: [], illegal: null };
-    $("question").value = "";
-    say("calm", "Draw your plan", "Drag a piece to where it should go. Each move gets a number: 1, 2, 3.");
+    startEdit("draw");
+    say("Draw a plan", "Drag a piece to where it should go. Each move gets a number: 1, 2, 3.");
     render();
   }
 
@@ -551,10 +446,10 @@
       tried.states.push(play(state, from, to));
       tried.line.push(nameOf(from) + nameOf(to));
       const count = tried.line.length;
-      say("calm", `Move ${count}: ${pretty(tried.line.at(-1))}`, count === 10 ? "That's the longest plan I can check. Ask Claude about it." : "Draw the next move, or ask Claude about your plan.");
+      say(`Move ${count}: ${pretty(tried.line.at(-1))}`, count === 10 ? "That's the longest plan Claude can check." : "Draw the next move, or ask Claude about your plan.");
     } else {
       selected = from;  // keep the dots visible
-      say("calm", "That isn't a legal move", `The ${NAMES[piece.toLowerCase()]} on ${nameOf(from)} can't go to ${nameOf(to)}. The dots show where it can go.`);
+      say("That isn't a legal move", `The ${NAMES[piece.toLowerCase()]} on ${nameOf(from)} can't go to ${nameOf(to)}. The dots show where it can go.`);
     }
     render();
   }
@@ -576,7 +471,7 @@
     if (selected !== null && legalTargets(state, selected).includes(index)) finish(selected, index);
     else if (piece !== "." && (mode === "draw" || isWhite(piece) === state.whiteToMove)) selected = index;
     else if (selected !== null) finish(selected, index);
-    else if (piece !== ".") say("calm", "Not yet", `It's ${state.whiteToMove ? "White" : "Black"}'s turn to move.`);
+    else if (piece !== ".") say("Not yet", `It's ${state.whiteToMove ? "White" : "Black"}'s turn to move.`);
     render();
   });
   window.addEventListener("pointermove", (event) => {
@@ -596,56 +491,26 @@
     if (tried.illegal) tried.illegal = null;
     else { tried.line.pop(); tried.states.pop(); }
     selected = null;
-    say("calm", "Taken back", tried.line.length ? `Your idea so far: ${tried.line.map(pretty).join(", ")}.` : "Start with your first move.");
+    say("Taken back", tried.line.length ? `${tried.line.map(pretty).join(", ")}.` : "Start with your first move.");
     render();
   }
 
-  function boardPicture() {
-    const size = 60, canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
-    canvas.width = canvas.height = size * 8;
-    const cells = readFen(shownFen()).cells;
-    pen.textAlign = "center";
-    pen.textBaseline = "middle";
-    cells.forEach((piece, i) => {
-      const [x, y] = center(i).map((value) => value * size);
-      pen.fillStyle = (Math.floor(i / 8) + i) % 2 ? "#747b86" : "#c3c7cd";
-      pen.fillRect(x - size / 2, y - size / 2, size, size);
-      pen.fillStyle = "#1b1c1e";
-      pen.font = "11px sans-serif";
-      pen.fillText(nameOf(i), x - size / 2 + 10, y - size / 2 + 9);
-      if (piece === ".") return;
-      pen.font = '46px "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif';
-      pen.lineWidth = 2;
-      pen.strokeStyle = "#333333";
-      pen.fillStyle = isWhite(piece) ? "#ffffff" : "#2b2b2b";
-      const glyph = PIECES[piece.toLowerCase()] + "\uFE0E";
-      if (isWhite(piece)) pen.strokeText(glyph, x, y + 3);
-      pen.fillText(glyph, x, y + 3);
-    });
-    pen.lineCap = "round";
-    const trace = (points) => { pen.beginPath(); points.forEach(([x, y]) => pen.lineTo(x * size, y * size)); };
-    for (const arrow of planArrows()) {
-      const { line, head } = arrowShape(arrow);
-      pen.strokeStyle = pen.fillStyle = arrow.color;
-      pen.lineWidth = 8;
-      trace(line);
-      pen.stroke();
-      trace(head);
-      pen.fill();
+  // A picture of the drawing for Claude, with square names added.
+  async function boardPicture() {
+    const copy = $("board").cloneNode(true), size = 480;
+    copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    copy.setAttribute("width", size);
+    copy.setAttribute("height", size);
+    copy.prepend($("pieces").querySelector("defs").cloneNode(true));
+    for (let i = 0; i < 64; i++) {
+      const [x, y] = center(i);
+      addShape(copy, "text", { x: x - 0.46, y: y - 0.3, "font-size": 0.19, "font-family": "sans-serif", fill: "#10131b" }, nameOf(i));
     }
-    for (const arrow of planArrows()) {
-      const [x, y] = numberSpot(arrow).map((value) => value * size);
-      pen.beginPath();
-      pen.arc(x, y, 12, 0, Math.PI * 2);
-      pen.fillStyle = "#1b1c1e";
-      pen.fill();
-      pen.lineWidth = 3;
-      pen.strokeStyle = arrow.color;
-      pen.stroke();
-      pen.fillStyle = "#ffffff";
-      pen.font = "bold 14px sans-serif";
-      pen.fillText(arrow.number, x, y + 1);
-    }
+    const image = new Image(), canvas = document.createElement("canvas");
+    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+    await image.decode();
+    canvas.width = canvas.height = size;
+    canvas.getContext("2d").drawImage(image, 0, 0, size, size);
     return canvas.toDataURL("image/png").split(",")[1];
   }
 
@@ -665,7 +530,7 @@
       const inTurn = colors.every((white, i) => white === (tried.states[0].whiteToMove === (i % 2 === 0)));
       let id = null;
       try {
-        const saved = await request("tools/call", { name: "save_drawing", arguments: { png_base64: boardPicture() } });
+        const saved = await request("tools/call", { name: "save_drawing", arguments: { png_base64: await boardPicture() } });
         if (!saved.isError) id = saved.content[0].text;
       } catch { /* The numbered moves still describe the plan. */ }
       text = `I drew a plan on the board ${where}. I was ${side}. Does it work?\n${steps}\nPosition (FEN): ${tried.fen}`
@@ -673,47 +538,38 @@
         + (id ? `\nSee my drawing with get_drawing, drawing_id: ${id}` : "");
     } else {
       text = `Explain ${move.move} from my latest game in plain words. I was ${side}. `
-        + `Stockfish calls it: ${LABELS[labelOf(move)][0].toLowerCase()}. The eval went from ${move.eval_before} to ${move.eval_after} (White's side). `
+        + `Stockfish calls it: ${LABELS[labelOf(move)].toLowerCase()}. The eval went from ${move.eval_before} to ${move.eval_after} (White's side). `
         + `Best was ${move.best_line}.` + (move.reply_line ? ` The best reply now is ${move.reply_line}.` : "")
         + `\nPosition before the move (FEN): ${fenAt(current - 1)}`;
     }
     if (mode !== "review" && extra) text += `\nMy question: ${extra}`;
 
+    let sent;
     $("send").disabled = $("ask").disabled = true;
     try {
       const result = await request("ui/message", { role: "user", content: [{ type: "text", text }] });
       if (result && result.isError) throw new Error("refused");
-      say("happy", "Over to Claude", "Your question is in the chat. If it's waiting in the message box, press send.");
+      sent = ["Question sent", "If it's waiting in the message box, press send."];
     } catch {
-      say("worried", "That didn't go through", "Claude didn't take the question. Wait a moment, then try again.");
+      sent = ["That didn't go through", "Claude didn't take the question. Wait a moment, then try again."];
     }
-    $("send").disabled = $("ask").disabled = false;
+    say(...sent);
+    render();
   }
 
   // ---------- Buttons and keys ----------
-  $("start").onclick = () => goTo(0);
-  $("home").onclick = showSummary;
   $("back").onclick = () => goTo(current - 1);
   $("next").onclick = () => goTo(current + 1);
-  $("key").onclick = () => goTo(current + 1 + moves.slice(current).findIndex((m) => m.tag));
-  $("best").onclick = () => {
-    if (showBest) return goTo(current);
-    const move = moves[current - 1];
-    showBest = true;
-    say("calm", `Best was ${move.best_move}`, `Stockfish's plan: ${move.best_line}`, "best");
-    render();
-  };
+  $("key").onclick = nextKey;
+  $("best").onclick = () => { showBest = !showBest; render(); };
   $("try").onclick = startTry;
-  $("draw").onclick = () => { showBest = false; startDraw(); };
+  $("draw").onclick = startDraw;
   $("undo").onclick = undo;
-  $("cancel").onclick = () => goTo(current);
+  $("cancel").onclick = () => goTo(tried.back);
   $("ask").onclick = $("send").onclick = ask;
-  $("graph").onclick = (event) => {
-    const box = $("graph").getBoundingClientRect();
-    goTo(Math.round(((event.clientX - box.left) / box.width) * moves.length));
-  };
+  $("scrub").oninput = (event) => goTo(Number(event.target.value));
   document.addEventListener("keydown", (event) => {
-    if (mode !== "review" || event.target.tagName === "INPUT") return;
+    if (!game || mode !== "review" || event.target.tagName === "INPUT" || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "ArrowLeft") goTo(current - 1);
     if (event.key === "ArrowRight") goTo(current + 1);
   });
@@ -757,15 +613,15 @@
     if (method === "ui/notifications/host-context-changed") useContext(params);
     if (method === "ui/notifications/tool-result") {
       if (params.structuredContent && params.structuredContent.moves) showGame(params.structuredContent);
-      else say("worried", "I couldn't review that game", params.content && params.content[0] ? params.content[0].text : "Ask Claude to try again.");
+      else say("I couldn't review that game", params.content && params.content[0] ? params.content[0].text : "Ask Claude to try again.");
     }
-    if (method === "ui/notifications/tool-cancelled") say("calm", "Stopped", "The review was cancelled. Ask Claude to start it again.");
+    if (method === "ui/notifications/tool-cancelled") say("Stopped", "The review was cancelled. Ask Claude to start it again.");
   });
 
   render();
   request("ui/initialize", {
     protocolVersion: "2026-01-26",
-    appInfo: { name: "chess-coach-claude", version: "0.3.0" },
+    appInfo: { name: "chess-coach-claude", version: "0.4.0" },
     // Listing only "fullscreen" makes Claude open the page beside the chat, not in it.
     appCapabilities: { availableDisplayModes: ["fullscreen"] },
   }).then((answer) => {
