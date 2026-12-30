@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://chesschat-claudeplugin-docs.vercel.app/sitemap.xml

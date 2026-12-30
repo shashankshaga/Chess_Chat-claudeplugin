@@ -11,10 +11,12 @@ import pieces from "../video/pieces.svg?raw";
 export const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
+    { "@type": "WebSite", name: "Chess Claude MCP", alternateName: "Chess Claude Plugin", url: SITE },
     {
       "@type": "SoftwareApplication",
       name: "Chess Claude MCP",
-      description: "A free MCP server that lets Claude review your chess.com games. Stockfish finds the mistakes and Claude explains them.",
+      alternateName: "Chess Claude Plugin",
+      description: "A free chess plugin and MCP server that lets Claude review your chess.com games. Stockfish finds the mistakes and Claude explains them.",
       url: SITE,
       downloadUrl: REPO,
       image: `${SITE}og.png`,
@@ -66,7 +68,7 @@ export default function App() {
           <Sprinkles spots="hero" />
           <p className="pill"><b>Free</b> No API key needed</p>
           <h1>Review <span className="chesscom">chess.com</span> games for free <span className="line">in <span className="claude-name">Claude</span> with this <span className="golden">MCP server</span></span></h1>
-          <p className="lead">Works with your Claude plan. Type <b className="slash">/chess</b> after a game to see what went wrong and what to play instead.</p>
+          <p className="lead">A free chess plugin for Claude that works with your plan. Type <b className="slash">/chess</b> after a game to see what went wrong and what to play instead.</p>
           <a className="btn" href={REPO}>Get plugin</a>
           <ul className="built">
             <li><Icon name="server" />MCP server</li>
