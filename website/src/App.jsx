@@ -1,8 +1,10 @@
 import Demo from "./Demo.jsx";
 import Install from "./Install.jsx";
+import { AppPicture, EnginePicture, Icon, ServerPicture } from "./Pictures.jsx";
 import Video from "./Video.jsx";
 import { FAQ } from "./faq.js";
 import { REPO, SITE } from "./links.js";
+import pieces from "../video/pieces.svg?raw";
 
 // Facts for search engines. prerender.mjs adds them to the page.
 export const structuredData = {
@@ -41,6 +43,8 @@ export const structuredData = {
 export default function App() {
   return (
     <>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pieces }} />
+
       <a className="skip" href="#main">Skip to content</a>
 
       <header className="nav">
@@ -62,6 +66,11 @@ export default function App() {
           <h1>Free chess game review <strong>plugin</strong> for <span className="claude-name">Claude</span></h1>
           <p className="lead">Bring your latest game from chess.com. Stockfish finds your mistakes and Claude explains them, so you don't have to pay for a review plan.</p>
           <a className="btn" href={REPO}>Get plugin</a>
+          <ul className="built">
+            <li><Icon name="server" />MCP server</li>
+            <li><Icon name="app" />MCP App</li>
+            <li><Icon name="chat" />Runs inside Claude</li>
+          </ul>
           <p className="under">Works with Claude Desktop on Windows, Mac and Linux.</p>
 
           <Demo />
@@ -71,19 +80,23 @@ export default function App() {
         <Video />
 
         <section id="how" className="wrap">
-          <h2>How the plugin works</h2>
-          <ol className="steps">
+          <h2>More than a chess board</h2>
+          <p className="sub">An MCP server does the work, an MCP App shows it, and it all runs inside <span className="claude-name">Claude</span>.</p>
+          <ol className="cards">
             <li>
+              <div className="pic"><ServerPicture /></div>
               <h3>Type /chess</h3>
-              <p>Add your username, and the plugin gets your latest chess.com game.</p>
+              <p>Claude calls an MCP server on your computer, which gets your latest chess.com game and runs the engine.</p>
             </li>
             <li>
-              <h3>Stockfish checks it</h3>
-              <p>Every move gets a score, so you can see where the game turned.</p>
+              <div className="pic"><EnginePicture /></div>
+              <h3>Stockfish checks every move</h3>
+              <p>It scores each position, finds the better move, and marks your blunders, mistakes and great moves.</p>
             </li>
             <li>
+              <div className="pic"><AppPicture /></div>
               <h3><span className="claude-name">Claude</span> explains it</h3>
-              <p>Ask about any move, try your own idea or draw a plan on the board.</p>
+              <p>The board is a live MCP App. Try a move or draw a plan, and Claude checks it with Stockfish.</p>
             </li>
           </ol>
         </section>
