@@ -2,7 +2,7 @@ import react from "@vitejs/plugin-react";
 import { readFileSync, writeFileSync } from "node:fs";
 import { defineConfig } from "vite";
 
-// The demo shows the plugin's own board, so copy the newest one each time the site starts or builds.
+// The demo shows the MCP server's own board, so copy the newest one each time the site starts or builds.
 // Search engines should list the website, not the board on its own.
 const extras = '<meta name="robots" content="noindex">\n<style>@font-face { font-family: Inter; src: url(./inter.woff2); font-weight: 100 900; }</style>\n';
 const board = readFileSync(new URL("../server/board.html", import.meta.url), "utf8");

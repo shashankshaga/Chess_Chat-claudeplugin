@@ -1,4 +1,4 @@
-# ♟️ Chess Claude Plugin
+# ♟️ Chess Claude MCP
 
 Free chess game reviews inside Claude. Type `/chess` and see your biggest mistakes from your latest chess.com game.
 
@@ -27,13 +27,13 @@ Open a terminal (on Windows, search for **PowerShell**) and run one line:
 | 🍎 Mac (needs [Homebrew](https://brew.sh)) | `brew install stockfish` |
 | 🐧 Linux (Ubuntu or Debian) | `sudo apt install stockfish` |
 
-### 2️⃣ Download the plugin
+### 2️⃣ Download the MCP server
 
 1. ⬇️ **[Download the ZIP](https://github.com/shashankshaga/Chess_Chat-claudeplugin/archive/refs/heads/main.zip)**
 2. Extract it (on Windows, right-click it and choose **Extract All**).
 3. Move the folder somewhere permanent, such as Documents.
 
-> ⚠️ Don't delete or move this folder later. Claude runs the plugin from it.
+> ⚠️ Don't delete or move this folder later. Claude runs the MCP server from it.
 
 ### 3️⃣ Run the setup
 
@@ -49,7 +49,7 @@ Quit it completely, then open it again. On Windows, right-click the Claude icon 
 
 1. In Claude Desktop, open **Customize → Skills**.
 2. Choose **Add → Upload skill**.
-3. Pick `chess-skill.zip` from the plugin folder. The setup created it.
+3. Pick `chess-skill.zip` from the MCP server folder. The setup created it.
 
 ## ▶️ Use it
 
@@ -79,7 +79,7 @@ Wait 10 to 30 seconds. If Claude asks for permission, allow it. If the board doe
 | Stockfish was not found | Do step 1, then run the setup again. |
 | Claude Desktop was not found | Install it, open it once, then run the setup again. |
 | `/chess` doesn't appear | Do step 5, then start a new chat. |
-| Claude doesn't see the plugin | Do step 4 again. |
+| Claude doesn't see the MCP server | Do step 4 again. |
 | You moved the folder | Delete the `.venv` folder inside it, then run the setup again. |
 | It shows an older game | Wait a few minutes. Variants and games that ended before move 5 are skipped. |
 
@@ -95,7 +95,7 @@ The setup adds `/chess` for you. Run the `claude mcp add` command it prints at t
 
 1. In Claude Desktop, open **Settings → Developer → Edit Config** and remove the `chess-coach-claude` section.
 2. Remove the **chess** skill from Claude. For Claude Code, delete the `.claude/skills/chess` folder in your home folder.
-3. Delete the plugin folder.
+3. Delete the MCP server folder.
 
 </details>
 

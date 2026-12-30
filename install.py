@@ -119,7 +119,7 @@ def add_chess_command() -> bool:
 
 def main() -> None:
     if sys.version_info < (3, 11):
-        stop("Chess Claude Plugin needs Python 3.11 or newer. Get it from https://www.python.org/downloads/")
+        stop("Chess Claude MCP needs Python 3.11 or newer. Get it from https://www.python.org/downloads/")
 
     print("1/4  Looking for Stockfish...")
     stockfish = find_stockfish()

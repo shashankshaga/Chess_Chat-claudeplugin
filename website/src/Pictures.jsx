@@ -1,4 +1,4 @@
-// The pictures in the three "How it works" cards.
+// The pictures in the three feature cards.
 
 // The sample game after 28. Ra6, where Black can win. Black is at the bottom.
 const POSITION = "2k2b2/1b6/R3p1pp/4p3/2P1P2P/3r4/1P3PP1/4KB1R";
@@ -47,21 +47,8 @@ export function Icon({ name }) {
   return <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 }
 
-// Card 1: Claude talks to the MCP server, which talks to chess.com and Stockfish
-export function ServerPicture() {
-  return (
-    <div className="flow" role="img" aria-label="Claude calls the plugin's MCP server, which uses chess.com and Stockfish">
-      <div className="node"><Icon name="chat" /><b className="claude-name">Claude</b></div>
-      <span className="wire"><code>analyze_game</code></span>
-      <div className="node core"><Icon name="server" /><b>MCP server</b></div>
-      <span className="fork" />
-      <div className="pair"><div className="node"><b>chess.com</b></div><div className="node"><b>Stockfish</b></div></div>
-    </div>
-  );
-}
-
-// Card 2: the engine's best move, and the whole game as a graph
-export function EnginePicture() {
+// Card 1: the engine's best move, and the whole game as a graph
+export function BestPicture() {
   return (
     <div className="shot">
       <Board label="A chess board with Stockfish's best move, bishop to b4, shown as a green arrow">
@@ -73,8 +60,24 @@ export function EnginePicture() {
   );
 }
 
-// Card 3: a plan drawn on the MCP App
-export function AppPicture() {
+// Card 2: a rook picked up, with dots on the squares it can move to
+const ROOK_MOVES = ["d1", "d2", "d4", "d5", "d6", "d7", "d8", "a3", "b3", "c3", "e3", "f3", "g3", "h3"];
+export function TryPicture() {
+  const [x, y] = xy("d3");
+  return (
+    <div className="shot">
+      <Board label="A chess board with a rook picked up and dots on the squares it can move to">
+        <rect x={x + 2} y={y + 2} width="41" height="41" fill="none" stroke="#1c38ea" strokeWidth="4" />
+        {ROOK_MOVES.map((square) => <circle key={square} cx={xy(square)[0] + 22.5} cy={xy(square)[1] + 22.5} r="7" fill="#1c38ea" opacity=".65" />)}
+      </Board>
+      <div className="shot-row"><span>Your idea <b>Pick a square</b></span></div>
+      <div className="shot-ask" aria-hidden="true">Ask Claude</div>
+    </div>
+  );
+}
+
+// Card 3: a plan drawn on the board
+export function PlanPicture() {
   return (
     <div className="shot">
       <Board label="A chess board with a plan drawn as two numbered arrows">

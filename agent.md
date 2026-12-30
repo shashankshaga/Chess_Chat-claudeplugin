@@ -1,4 +1,4 @@
-# Chess Claude Plugin
+# Chess Claude MCP
 
 A local MCP server that reviews your latest chess.com game inside Claude. Stockfish does the chess calculation, an interactive board shows the game, and Claude explains the key moments in plain words.
 

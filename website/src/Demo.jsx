@@ -21,7 +21,7 @@ function answer(text, moves) {
   return { question: `Explain ${name}`, reply, moment: MOMENTS[number] ? number : null };
 }
 
-// The board is the plugin's own page, server/board.html. This component plays the part of Claude.
+// The board is the MCP server's own page, server/board.html. This component plays the part of Claude.
 export default function Demo() {
   const [log, setLog] = useState([{ you: "Explain 28... Rb3", claude: MOMENTS[FIRST].opening }]);
   const [moment, setMoment] = useState(FIRST);
