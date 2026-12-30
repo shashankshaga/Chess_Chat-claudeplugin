@@ -1,6 +1,6 @@
 export const FAQ = [
-  ["Is it really free?", "Yes. chess-coach-claude and Stockfish are both free, and you don't need an API key. You use them through your own Claude account, so your Claude plan's limits still apply."],
-  ["Can I review my chess.com games for free?", "Yes. Give Claude your chess.com username, and chess-coach-claude reviews your latest public game on your own computer. You don't need a paid chess.com plan."],
+  ["Is it really free?", "Yes. Chess Claude Plugin and Stockfish are both free, and you don't need an API key. You use them through your own Claude account, so your Claude plan's limits still apply."],
+  ["Can I review my chess.com games for free?", "Yes. Give Claude your chess.com username, and Chess Claude Plugin reviews your latest public game on your own computer. You don't need a paid chess.com plan."],
   ["How is it different from a chess.com game review?", "The review happens in a chat, so you can ask why a move was bad, test your own idea or draw a plan on the board. It looks at your latest game only. Accuracy uses Lichess's formulas, so it won't match the number on chess.com."],
   ["Does Claude decide which moves are bad?", "No. Stockfish scores every move, and Claude is told to judge moves only from those scores. Claude's job is to explain them, and it can still get an explanation wrong."],
   ["Do I need to share my chess.com password?", "No. It only needs your username, which it uses to get your public games."],

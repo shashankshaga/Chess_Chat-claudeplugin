@@ -9,7 +9,7 @@ export default function Video() {
 
   useEffect(() => {
     const element = video.current;
-    const name = matchMedia("(max-width: 700px)").matches ? "review-phone" : "review";
+    const name = matchMedia("(max-width: 700px)").matches ? "chess-review-phone" : "chess-review";
     element.muted = true; // browsers only autoplay silent videos
     element.poster = `./${name}.jpg`;
     element.src = `./${name}.mp4`;
@@ -49,7 +49,7 @@ export default function Video() {
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d={playing ? "M6 4h3v12H6zM11 4h3v12h-3z" : "M6 3.5v13l10.5-6.5z"} /></svg>
         {playing ? "Pause video" : "Play video"}
       </button>
-      <p className="fine">A shortened recreation of a review, using a real game. <a href={REPO}>Get started free</a></p>
+      <p className="fine">A shortened recreation of a review, using a real game. <a href={REPO}>Get plugin</a></p>
     </section>
   );
 }

@@ -1,10 +1,10 @@
-# chess-coach-claude
+# Chess Claude Plugin
 
-Free chess game reviews inside Claude. Ask Claude to look at your latest chess.com game, and it will show the game on a board, find your biggest mistakes with Stockfish, and explain them in plain words.
+A free chess game review plugin for Claude. Ask Claude to look at your latest chess.com game, and it will show the game on a board, find your biggest mistakes with Stockfish, and explain them in plain words.
 
 **[See it in action on the website](https://shashankshaga.github.io/Chess_Chat-claudeplugin/)**
 
-<img src="docs/board.png" alt="The chess-coach-claude board showing a blunder and the better move" width="380">
+<img src="docs/board.png" alt="The Chess Claude Plugin board showing a blunder and the better move" width="380">
 
 Everything runs on your own computer. You don't need an API key or your chess.com password.
 
@@ -14,7 +14,7 @@ Everything runs on your own computer. You don't need an API key or your chess.co
 - [Claude Desktop](https://claude.com/download), opened at least once
 - [Python 3.11 or newer](https://www.python.org/downloads/)
 - Stockfish, the free chess engine (step 1 below)
-- The chess-coach-claude ZIP file (step 2 below)
+- The plugin's ZIP file (step 2 below)
 
 ## Install
 
@@ -28,11 +28,11 @@ Open a terminal (on Windows, search for **PowerShell**) and run the line for you
 | Mac (with [Homebrew](https://brew.sh)) | `brew install stockfish` |
 | Linux (Ubuntu or Debian) | `sudo apt install stockfish` |
 
-### 2. Download chess-coach-claude
+### 2. Download the plugin
 
 1. **[Download the ZIP file](https://github.com/shashankshaga/Chess_Chat-claudeplugin/archive/refs/heads/main.zip)**.
 2. Extract it. On Windows, right-click the ZIP and choose **Extract All**. Don't run anything from inside the ZIP.
-3. Move the extracted folder somewhere you'll keep it, such as Documents. Claude runs chess-coach-claude from this folder, so don't delete it.
+3. Move the extracted folder somewhere you'll keep it, such as Documents. Claude runs Chess Claude Plugin from this folder, so don't delete it.
 
 The ZIP has everything except Stockfish, Python and Claude Desktop:
 
@@ -52,7 +52,7 @@ git clone https://github.com/shashankshaga/Chess_Chat-claudeplugin.git
 
 ### 3. Run the setup
 
-Open a terminal in the chess-coach-claude folder. On Windows, open the folder that contains `install.py`, right-click an empty space and choose **Open in Terminal**. Then run:
+Open a terminal in the plugin folder. On Windows, open the folder that contains `install.py`, right-click an empty space and choose **Open in Terminal**. Then run:
 
 ```
 python install.py
@@ -60,7 +60,7 @@ python install.py
 
 On Mac and Linux, use `python3 install.py`.
 
-This installs the Python packages, finds Stockfish and adds chess-coach-claude to Claude Desktop. Your other Claude settings stay the same, and a backup is saved next to them.
+This installs the Python packages, finds Stockfish and adds Chess Claude Plugin to Claude Desktop. Your other Claude settings stay the same, and a backup is saved next to them.
 
 ### 4. Restart Claude Desktop
 
@@ -68,9 +68,9 @@ Quit Claude Desktop completely, then open it again. On Windows, closing the wind
 
 ### 5. Add the /chess command
 
-The setup creates a file called `chess-skill.zip` in the chess-coach-claude folder. In Claude Desktop, select **Customize** in the sidebar, then **Skills** (or **Plugins**). Choose **Add**, then **Upload skill**, and pick that file.
+The setup creates a file called `chess-skill.zip` in the plugin folder. In Claude Desktop, select **Customize** in the sidebar, then **Skills** (or **Plugins**). Choose **Add**, then **Upload skill**, and pick that file.
 
-If you skip this step, you can ask in your own words instead: "Use chess-coach-claude to analyze my latest game. My username is YOUR_USERNAME."
+If you skip this step, you can ask in your own words instead: "Use the chess plugin to analyze my latest game. My username is YOUR_USERNAME."
 
 ## Use it
 
@@ -113,7 +113,7 @@ The setup adds `/chess` to Claude Code for you and prints a command that starts 
 | `python` is not recognized | Install Python from the link above, then open a new terminal. On Windows, `py install.py` may also work. |
 | Stockfish was not found | Do step 1, then run the setup again. If Stockfish is somewhere unusual, set `STOCKFISH_PATH` to its full path first. |
 | Claude Desktop was not found | Install Claude Desktop, open it once, then run the setup again. |
-| Claude doesn't see chess-coach-claude | Quit Claude Desktop completely and reopen it. Check **Settings → Developer** for errors. |
+| Claude doesn't see the plugin (listed as `chess-coach-claude`) | Quit Claude Desktop completely and reopen it. Check **Settings → Developer** for errors. |
 | It stopped working after you moved the folder | Delete the `.venv` folder inside it, then run the setup again. |
 | `/chess` doesn't appear | Do step 5, then start a new chat. |
 | User not found | Check the spelling of your chess.com username. |
@@ -128,12 +128,12 @@ The setup adds `/chess` to Claude Code for you and prints a command that starts 
 
 1. In Claude Desktop, go to **Settings → Developer → Edit Config** and remove the `chess-coach-claude` section.
 2. Remove the **chess** skill from your Claude settings. For Claude Code, delete the `.claude/skills/chess` folder in your home folder.
-3. Delete the chess-coach-claude folder.
+3. Delete the plugin folder.
 
 ---
 
-chess-coach-claude is free to use, change and share under the [MIT License](LICENSE).
+Chess Claude Plugin is free to use, change and share under the [MIT License](LICENSE).
 
 The chess pieces are by Colin M.L. Burnett ([license](server/licenses.txt)). They keep their own license.
 
-chess-coach-claude is an independent project. It is not affiliated with or endorsed by chess.com, Stockfish or Anthropic.
+Chess Claude Plugin is an independent project. It is not affiliated with or endorsed by chess.com, Stockfish or Anthropic.

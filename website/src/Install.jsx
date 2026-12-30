@@ -67,7 +67,7 @@ export default function Install() {
             {note && <p>{note}</p>}
           </li>
           <li>
-            <h3>Download chess-coach-claude</h3>
+            <h3>Download the plugin</h3>
             <p><a href={ZIP}>Download the ZIP</a> and extract it somewhere you'll keep it. Claude runs it from that folder.</p>
           </li>
           <li>

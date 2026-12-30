@@ -1,118 +1,81 @@
 import { useEffect, useRef, useState } from "react";
-import { Arrow, Board } from "./Board.jsx";
-import { KEYS, MOMENTS, MOVES, START } from "./game.js";
+import { MOMENTS } from "./replies.js";
 
-const TAGS = { blunder: "Blunder", mistake: "Mistake", best: "Great move" };
-const GRAPH = [50, ...MOVES.map((m) => m.chance)].map((chance, i) => `${i},${100 - chance}`).join(" ");
+const FIRST = 56; // 28... Rb3, the biggest mistake
 
+// Answers a question sent from the board. The board writes a longer message than we show here.
+function answer(text, moves) {
+  const name = text.match(/^Explain (.+?) from my latest game/)?.[1];
+  const number = moves.findIndex((m) => m.move === name) + 1;
+  if (!number) {
+    const idea = text.match(/I wanted to try: (.+?)\. /)?.[1];
+    return {
+      question: idea ? `What about ${idea}?` : "Does my plan work?",
+      reply: "In your own chat, Claude checks that with Stockfish. This demo only has answers about the moves in the sample game.",
+    };
+  }
+  const m = moves[number - 1];
+  const scores = `Stockfish's score went from ${m.eval_before} to ${m.eval_after}.`;
+  const reply = MOMENTS[number]?.opening
+    ?? (m.move.endsWith(` ${m.best_move}`) ? `That was Stockfish's top choice. ${scores}` : `Stockfish preferred ${m.best_move}. ${scores}`);
+  return { question: `Explain ${name}`, reply, moment: MOMENTS[number] ? number : null };
+}
+
+// The board is the plugin's own page, server/board.html. This component plays the part of Claude.
 export default function Demo() {
-  const [{ at, slide }, setPlace] = useState({ at: 56, slide: false });
-  const [showBest, setShowBest] = useState(true);
-  const [moment, setMoment] = useState(56);
-  const [asked, setAsked] = useState([]);
-  const log = useRef(null);
-
-  const current = MOVES[at - 1];
-  const wrong = current?.tag === "blunder" || current?.tag === "mistake";
-  const { opening, questions } = MOMENTS[moment];
-
-  function goTo(number) {
-    const next = Math.max(0, Math.min(number, MOVES.length));
-    if (next === at) return;
-    setPlace({ at: next, slide: next === at + 1 });
-    if (MOMENTS[next]) {
-      setMoment(next);
-      setAsked([]);
-    }
-  }
-
-  function onKeyDown(event) {
-    if (event.target.type === "range" || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    goTo(at + (event.key === "ArrowRight" ? 1 : -1));
-  }
+  const [log, setLog] = useState([{ you: "Explain 28... Rb3", claude: MOMENTS[FIRST].opening }]);
+  const [moment, setMoment] = useState(FIRST);
+  const [height, setHeight] = useState(600);
+  const frame = useRef(null);
+  const list = useRef(null);
 
   useEffect(() => {
-    log.current.scrollTop = asked.length ? log.current.scrollHeight : 0;
-  }, [asked]);
+    const board = frame.current;
+    let game = null;
+    const send = (message) => board.contentWindow.postMessage({ jsonrpc: "2.0", ...message }, "*");
+
+    async function onMessage(event) {
+      if (event.source !== board.contentWindow || !event.data) return;
+      const { id, method, params } = event.data;
+      if (method === "ui/initialize") send({ id, result: { hostContext: { displayMode: "inline", availableDisplayModes: ["inline"] } } });
+      else if (method === "ui/notifications/initialized") {
+        game = await (await fetch("./sample-game.json")).json();
+        send({ method: "ui/notifications/tool-result", params: { structuredContent: game } });
+      } else if (method === "ui/notifications/size-changed") setHeight((old) => Math.max(old, params.height)); // only grows, so the page doesn't jump
+      else if (method === "ui/message") {
+        const { question, reply, moment: next } = answer(params.content[0].text, game.moves);
+        setLog((old) => [...old, { you: question, claude: reply }]);
+        setMoment(next ?? null);
+        send({ id, result: {} });
+      } else if (id) send({ id, result: { isError: true, content: [] } }); // saving drawings isn't part of the demo
+    }
+
+    window.addEventListener("message", onMessage);
+    board.src = "./board.html"; // set here so the listener above is ready first
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  useEffect(() => {
+    if (log.length > 1) list.current.scrollTop = list.current.scrollHeight;
+  }, [log]);
+
+  const questions = (moment ? MOMENTS[moment].questions : []).filter(([question, reply]) => !log.some((m) => m.you === question && m.claude === reply));
 
   return (
-    <div className="stage" role="group" aria-label="Sample game review" onKeyDown={onKeyDown}>
+    <div className="stage" role="group" aria-label="Sample game review">
       <div className="floor" aria-hidden="true" />
-
-      <div className="review">
-        <div className="bar-top"><span>You vs Opponent</span><span>Accuracy 79.5% vs 85.4%</span></div>
-        <div className="boardrow">
-          <div className="evalbar" aria-hidden="true"><i style={{ height: `${current ? current.chance : 50}%` }} /></div>
-          <div className="board">
-            <Board
-              position={current ? current.position : START}
-              from={current?.from}
-              to={current?.to}
-              slide={slide}
-              label={current ? `Position after ${current.move}` : "Starting position"}
-            >
-              {showBest && wrong && <Arrow from={current.bestFrom} to={current.bestTo} color="#1f8a4c" />}
-            </Board>
-          </div>
-        </div>
-        <div className="status">
-          <p id="status" aria-live="polite">
-            <b>{current ? current.move : "Start"}</b>{" "}
-            {current?.tag && <span className={`tag ${current.tag}`}>{TAGS[current.tag]}</span>}
-          </p>
-          <p id="better">{current && (wrong ? `Better was ${current.best}` : `Score ${current.score}`)}</p>
-        </div>
-        <div className="graph">
-          <svg viewBox="0 0 75 100" preserveAspectRatio="none" aria-hidden="true">
-            <polygon points={`0,100 ${GRAPH} 75,100`} fill="#dfe6f4" />
-          </svg>
-          <input
-            id="scrub"
-            type="range"
-            min="0"
-            max={MOVES.length}
-            value={at}
-            onChange={(event) => goTo(Number(event.target.value))}
-            aria-label="Move in the game"
-            aria-valuetext={current ? current.move + (current.tag ? `, ${TAGS[current.tag].toLowerCase()}` : "") : "Start"}
-          />
-        </div>
-        <div className="controls">
-          <button id="back" type="button" aria-label="Previous move" disabled={at === 0} onClick={() => goTo(at - 1)}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" /></svg>
-          </button>
-          <button id="next" type="button" aria-label="Next move" disabled={at === MOVES.length} onClick={() => goTo(at + 1)}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6" /></svg>
-          </button>
-          <button id="best" type="button" aria-pressed={showBest} onClick={() => setShowBest(!showBest)}>Show best</button>
-          <button id="key" type="button" className="main" onClick={() => goTo(KEYS.find((k) => k > at) ?? KEYS[0])}>
-            Next key moment
-          </button>
-        </div>
-      </div>
-
+      <iframe ref={frame} className="review" title="Game review board" style={{ height }} />
       <div className="chat">
-        <div className="chat-cmd"><span>/chess your_username</span></div>
-        <div className="log" id="log" ref={log} aria-live="polite">
-          <p className="you">{`Explain ${MOVES[moment - 1].move}`}</p>
-          <p className="claude">{opening}</p>
-          {asked.flatMap((i) => [
-            <p key={`q${i}`} className="you">{questions[i][0]}</p>,
-            <p key={`a${i}`} className="claude">{questions[i][1]}</p>,
+        <div className="chat-cmd">/chess your_username</div>
+        <div className="log" ref={list} aria-live="polite">
+          {log.map((m, i) => [
+            <p key={`y${i}`} className="you">{m.you}</p>,
+            <p key={`c${i}`} className="claude">{m.claude}</p>,
           ])}
         </div>
-        <div className="asks" id="asks">
-          {questions.map(([question], i) => (
-            <button
-              key={`${moment}-${i}`}
-              type="button"
-              aria-disabled={asked.includes(i) || undefined}
-              onClick={() => !asked.includes(i) && setAsked([...asked, i])}
-            >
-              {question}
-            </button>
+        <div className="asks">
+          {questions.map(([question, reply]) => (
+            <button key={question} type="button" onClick={() => setLog([...log, { you: question, claude: reply }])}>{question}</button>
           ))}
         </div>
       </div>

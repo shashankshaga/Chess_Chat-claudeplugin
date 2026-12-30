@@ -131,8 +131,8 @@
   <div id="fade"></div>
 </div>
 <script type="module">
-import { MOVES } from "/src/game.js";
-import pieces from "/src/pieces.svg?raw";
+import { MOVES } from "/video/game.js";
+import pieces from "/video/pieces.svg?raw";
 
 const $ = (id) => document.getElementById(id);
 $("defs").innerHTML = `<svg width="0" height="0">${pieces}</svg>`;
@@ -227,7 +227,7 @@ window.draw = (t) => {
   if (t >= T.tool) {
     const done = t >= T.done;
     const count = Math.round(75 * clamp((t - T.check) / (T.done - T.check - 0.3)));
-    const words = done ? "Used chess-coach-claude to check all 75 moves" : t < T.check ? "Getting your latest game from chess.com" : `Stockfish is checking move ${Math.max(1, count)} of 75`;
+    const words = done ? "Checked all 75 moves with Chess Claude Plugin" : t < T.check ? "Getting your latest game from chess.com" : `Stockfish is checking move ${Math.max(1, count)} of 75`;
     const icon = done ? `<path d="m5 12.5 4.5 4.5L19 7.5" stroke="#2f7a48"/>` : `<path d="M12 3a9 9 0 1 1-9 9" transform="rotate(${t * 400} 12 12)"/>`;
     log += `<div class="tool"><svg viewBox="0 0 24 24">${icon}</svg>${words}</div>`;
   }

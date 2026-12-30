@@ -4,10 +4,10 @@
     <loc>https://shashankshaga.github.io/Chess_Chat-claudeplugin/</loc>
     <lastmod>2026-12-30</lastmod>
     <video:video>
-      <video:thumbnail_loc>https://shashankshaga.github.io/Chess_Chat-claudeplugin/review.jpg</video:thumbnail_loc>
+      <video:thumbnail_loc>https://shashankshaga.github.io/Chess_Chat-claudeplugin/chess-review.jpg</video:thumbnail_loc>
       <video:title>Claude reviews a chess.com game</video:title>
       <video:description>A player types /chess in Claude. Stockfish checks every move, and Claude explains the biggest mistake.</video:description>
-      <video:content_loc>https://shashankshaga.github.io/Chess_Chat-claudeplugin/review.mp4</video:content_loc>
+      <video:content_loc>https://shashankshaga.github.io/Chess_Chat-claudeplugin/chess-review.mp4</video:content_loc>
       <video:duration>26</video:duration>
     </video:video>
   </url>
